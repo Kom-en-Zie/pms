@@ -3,6 +3,7 @@ package nl.komenzie.pms.attachment
 import io.quarkus.security.Authenticated
 import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.DefaultValue
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.HeaderParam
 import jakarta.ws.rs.PATCH
@@ -10,6 +11,7 @@ import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
+import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
@@ -71,12 +73,17 @@ class AttachmentResource(
         return builder.build()
     }
 
-    /** Removes the file everywhere it is used (uploader with EDIT, or MANAGE). Restorable for 30 days. */
+    /**
+     * Removes the file everywhere it is used (uploader with EDIT, or MANAGE). Restorable for 30
+     * days, unless `permanent=true`: then it is gone for good right away (also from the deleted
+     * list). Clients should confirm a permanent delete first, as it can't be undone.
+     */
     @DELETE
     @Path("{id}")
     fun delete(
         @PathParam("id") id: UUID,
-    ) = attachments.delete(id, currentUser.caller())
+        @QueryParam("permanent") @DefaultValue("false") permanent: Boolean,
+    ) = if (permanent) attachments.deletePermanently(id, currentUser.caller()) else attachments.delete(id, currentUser.caller())
 
     /** Brings a deleted file back everywhere it was used (uploader with EDIT, or MANAGE). */
     @POST

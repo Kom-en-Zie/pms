@@ -173,6 +173,12 @@ Deleting a file **hides** it (`deleted_at`, `deleted_by`) but keeps its `task_at
 restoring it brings it back everywhere it was used, even if the text that references it was
 edited in the meantime. After 30 days housekeeping removes the bytes and the row for good.
 
+When a file must not stay around (e.g. personal data uploaded by mistake), the uploader or a
+manager can **delete it permanently** right away. That removes the row (and every
+`task_attachment` row), the id from ATTACHMENTS property values, and, once the transaction has
+committed, the bytes. References in text stay and show as a missing file. The history records
+that a file was purged, but not its name.
+
 ### Mentions
 
 Comments can @-mention people with `mention:<user-id>[Name]` (`Mentions` in `:shared`):

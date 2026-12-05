@@ -136,6 +136,7 @@ A workflow always keeps a `NOT_STARTED` and a `DONE` stage.
 | GET | `/attachments/{id}` | VIEW on its space | Metadata |
 | GET | `/attachments/{id}/content` | VIEW on its space | The file. Inline only for images, PDF, audio/video and plain text; everything else downloads. `ETag` = SHA-256 |
 | DELETE | `/attachments/{id}` | uploader (EDIT) or MANAGE | Hide everywhere; restorable for 30 days, then purged |
+| DELETE | `/attachments/{id}?permanent=true` | uploader (EDIT) or MANAGE | Remove for good, right away (also from the deleted list). No undo: clients must confirm first |
 | POST | `/attachments/{id}/restore` | uploader (EDIT) or MANAGE | Bring a deleted file back everywhere it was used |
 | PATCH · DELETE | `/views/{id}` | owner (private) or EDIT (shared) | Change / delete a saved view |
 | DELETE | `/links/{id}` | EDIT | Remove an external link |

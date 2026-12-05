@@ -219,6 +219,9 @@ object ApiPaths {
 
     fun attachmentRestore(id: Uuid) = "${attachment(id)}/restore"
 
+    /** DELETE: remove a file for good, right away (no restore). */
+    fun attachmentPermanently(id: Uuid) = "${attachment(id)}?permanent=true"
+
     fun view(id: Uuid) = "$VIEWS/$id"
 
     fun link(id: Uuid) = "$LINKS/$id"

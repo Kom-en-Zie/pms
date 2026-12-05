@@ -40,4 +40,7 @@ object ActivityTypes {
 
     /** data: `from`, `to` (status) */
     const val LIST_STATUS_CHANGED = "list.status_changed"
+
+    /** A file was deleted permanently. data: `attachmentId` (no file name: it may be what had to go) */
+    const val ATTACHMENT_PURGED = "attachment.purged"
 }
