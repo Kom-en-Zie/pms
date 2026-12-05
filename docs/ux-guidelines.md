@@ -35,6 +35,10 @@ look like a phone.
 
 - `AppShell` places the black navigation bar (Tractie's navigation bar in Kom en Zie's colours)
   at the top or bottom by width.
+- **Notifications are a flyout** (Tractie's side panel), opened with the bell. On expanded widths
+  it docks beside the screen like a task beside its list, so opening a notification shows its task
+  in the main area while the list stays. On narrower windows it slides in over the screen and closes
+  when a notification is opened.
 - Keep **3 to 5 top-level destinations**.
 - On large screens, use the space for **more context** (list + detail side by side), not for
   stretched forms. Limit text and form content to a readable width (about 600–700 dp).

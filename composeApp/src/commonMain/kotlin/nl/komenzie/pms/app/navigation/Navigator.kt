@@ -43,10 +43,6 @@ sealed interface Route {
         override val location = "/mijn-taken"
     }
 
-    data object Notifications : Route {
-        override val location = "/meldingen"
-    }
-
     data object Account : Route {
         override val location = "/account"
     }
@@ -77,10 +73,6 @@ sealed interface Route {
                     MyTasks
                 }
 
-                "meldingen" -> {
-                    Notifications
-                }
-
                 "account" -> {
                     Account
                 }
@@ -99,7 +91,6 @@ enum class Tab(
 ) {
     WORK(Route.Spaces),
     MY_TASKS(Route.MyTasks),
-    NOTIFICATIONS(Route.Notifications),
     ACCOUNT(Route.Account),
     ;
 

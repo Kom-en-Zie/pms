@@ -16,6 +16,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,11 +38,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -58,6 +63,7 @@ import androidx.window.core.layout.WindowSizeClass
 import nl.komenzie.pms.app.data.Load
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_back
+import nl.komenzie.pms.app.resources.action_close
 import nl.komenzie.pms.app.resources.action_retry
 import nl.komenzie.pms.app.resources.error_server_unreachable
 import org.jetbrains.compose.resources.stringResource
@@ -399,5 +405,43 @@ fun Badge(
             color = Brand.OnGradient,
             fontWeight = FontWeight.Bold,
         )
+    }
+}
+
+/**
+ * Tractie's side panel: a titled panel at the side of the screen, with actions and a close
+ * button in its header. Escape closes it.
+ */
+@Composable
+fun SidePanel(
+    title: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    val colors = PmsTheme.colors
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Column(
+        modifier
+            .background(colors.elevated1)
+            .onEscape(onClose)
+            .focusRequester(focus)
+            .focusable(),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .drawBehind { drawRect(colors.borderSubtle, Offset(0f, size.height - 1.dp.toPx())) }
+                .padding(start = Space.L, end = Space.XS),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = PmsTheme.type.heading, color = colors.contentEmphasis, modifier = Modifier.weight(1f), maxLines = 1)
+            actions()
+            IconButton(onClick = onClose) { Icon(PmsIcons.Close, stringResource(Res.string.action_close)) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }
 }

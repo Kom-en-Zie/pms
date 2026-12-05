@@ -1,11 +1,15 @@
 package nl.komenzie.pms.app.shell
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -25,6 +30,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -33,12 +39,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -65,6 +75,7 @@ import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.ToastHost
 import nl.komenzie.pms.app.designsystem.ToastHostState
 import nl.komenzie.pms.app.designsystem.VerticalDivider
+import nl.komenzie.pms.app.designsystem.elevation
 import nl.komenzie.pms.app.designsystem.gradientContent
 import nl.komenzie.pms.app.designsystem.isWide
 import nl.komenzie.pms.app.lists.TaskListScreen
@@ -72,7 +83,7 @@ import nl.komenzie.pms.app.manage.ManageSpaceScreen
 import nl.komenzie.pms.app.mytasks.MyTasksScreen
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.navigation.Tab
-import nl.komenzie.pms.app.notifications.NotificationsScreen
+import nl.komenzie.pms.app.notifications.NotificationsPanel
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.app_name
 import nl.komenzie.pms.app.resources.nav_account
@@ -113,13 +124,66 @@ fun AppShell(onLogout: () -> Unit) {
     }
 
     val wide = isWide()
+    // Notifications are a flyout, not a page: docked beside the screen when there is room (like a
+    // task beside its list), otherwise sliding in over it.
+    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
+    val docked = isExpanded()
+    val closeNotifications = { notificationsOpen = false }
+    val selectTab = { tab: Tab ->
+        if (!docked) notificationsOpen = false
+        nav.select(tab)
+    }
     Column(Modifier.fillMaxSize().background(PmsTheme.colors.background)) {
-        if (wide) TopNavigation(nav.tab, unread, nav::select)
+        if (wide) TopNavigation(nav.tab, unread, notificationsOpen, selectTab) { notificationsOpen = !notificationsOpen }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Screens(onLogout)
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxHeight()) { Screens(onLogout) }
+                if (docked) {
+                    AnimatedVisibility(
+                        notificationsOpen,
+                        enter = expandHorizontally(Motion.normal(), expandFrom = Alignment.Start) + fadeIn(Motion.normal()),
+                        exit = shrinkHorizontally(Motion.fast(), shrinkTowards = Alignment.Start) + fadeOut(Motion.fast()),
+                    ) {
+                        Row(Modifier.fillMaxHeight()) {
+                            VerticalDivider()
+                            NotificationsPanel(closeNotifications, onOpened = {}, Modifier.width(400.dp).fillMaxHeight())
+                        }
+                    }
+                }
+            }
+            if (!docked) {
+                androidx.compose.animation.AnimatedVisibility(
+                    notificationsOpen,
+                    enter = fadeIn(Motion.normal()),
+                    exit = fadeOut(Motion.fast()),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(PmsTheme.colors.overlay)
+                            .clickable(interactionSource = null, indication = null, onClick = closeNotifications),
+                    )
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    notificationsOpen,
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    enter = slideInHorizontally(Motion.normal()) { it } + fadeIn(Motion.normal()),
+                    exit = slideOutHorizontally(Motion.fast()) { it } + fadeOut(Motion.fast()),
+                ) {
+                    NotificationsPanel(
+                        closeNotifications,
+                        onOpened = closeNotifications,
+                        Modifier
+                            .fillMaxHeight()
+                            .widthIn(max = 420.dp)
+                            .fillMaxWidth()
+                            .elevation(8.dp, RectangleShape),
+                    )
+                }
+            }
             ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
         }
-        if (!wide) BottomNavigation(nav.tab, unread, nav::select)
+        if (!wide) BottomNavigation(nav.tab, unread, notificationsOpen, selectTab) { notificationsOpen = !notificationsOpen }
     }
 }
 
@@ -128,7 +192,6 @@ private val Tab.icon
         when (this) {
             Tab.WORK -> PmsIcons.Work
             Tab.MY_TASKS -> PmsIcons.Tasks
-            Tab.NOTIFICATIONS -> PmsIcons.Bell
             Tab.ACCOUNT -> PmsIcons.Account
         }
 
@@ -137,7 +200,6 @@ private val Tab.label
         when (this) {
             Tab.WORK -> Res.string.nav_work
             Tab.MY_TASKS -> Res.string.nav_my_tasks
-            Tab.NOTIFICATIONS -> Res.string.nav_notifications
             Tab.ACCOUNT -> Res.string.nav_account
         }
 
@@ -146,7 +208,9 @@ private val Tab.label
 private fun TopNavigation(
     current: Tab,
     unread: Int,
+    notificationsOpen: Boolean,
     onSelect: (Tab) -> Unit,
+    onToggleNotifications: () -> Unit,
 ) {
     val colors = PmsTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
@@ -184,19 +248,26 @@ private fun TopNavigation(
                 }
             }
             Spacer(Modifier.weight(1f))
-            listOf(Tab.NOTIFICATIONS, Tab.ACCOUNT).forEach { tab ->
-                NavItem(selected = current == tab, onClick = { onSelect(tab) }, horizontalPadding = Space.M) {
-                    Box {
-                        Icon(tab.icon, stringResource(tab.label), Modifier.gradientContent(if (current == tab) 1f else 0f))
-                        if (tab == Tab.NOTIFICATIONS &&
-                            unread > 0
-                        ) {
-                            Badge(unread, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
-                        }
-                    }
-                }
+            NavItem(selected = notificationsOpen, onClick = onToggleNotifications, horizontalPadding = Space.M) {
+                BellIcon(unread, stringResource(Res.string.nav_notifications), highlight = if (notificationsOpen) 1f else 0f)
+            }
+            NavItem(selected = current == Tab.ACCOUNT, onClick = { onSelect(Tab.ACCOUNT) }, horizontalPadding = Space.M) {
+                Icon(Tab.ACCOUNT.icon, stringResource(Tab.ACCOUNT.label), Modifier.gradientContent(if (current == Tab.ACCOUNT) 1f else 0f))
             }
         }
+    }
+}
+
+/** The bell with the unread count; [highlight] colours it with the gradient. */
+@Composable
+private fun BellIcon(
+    unread: Int,
+    contentDescription: String?,
+    highlight: Float,
+) {
+    Box {
+        Icon(PmsIcons.Bell, contentDescription, Modifier.gradientContent(highlight))
+        if (unread > 0) Badge(unread, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
     }
 }
 
@@ -226,12 +297,17 @@ private fun NavItem(
     }
 }
 
-/** The bottom bar on phones: icons with labels; the selected one in the gradient with a bar on top. */
+/**
+ * The bottom bar on phones: icons with labels; the selected one in the gradient with a bar on top.
+ * The bell opens the notifications flyout over the screen.
+ */
 @Composable
 private fun BottomNavigation(
     current: Tab,
     unread: Int,
+    notificationsOpen: Boolean,
     onSelect: (Tab) -> Unit,
+    onToggleNotifications: () -> Unit,
 ) {
     val colors = PmsTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
@@ -242,47 +318,49 @@ private fun BottomNavigation(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .height(64.dp),
         ) {
-            Tab.entries.forEach { tab ->
-                val selected = current == tab
-                val bar by animateFloatAsState(if (selected) 1f else 0f, Motion.fast())
-                CompositionLocalProvider(LocalContentColor provides if (selected) colors.inverseContent else colors.inverseSubtle) {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(role = Role.Tab) { onSelect(tab) }
-                            .drawBehind {
-                                if (bar > 0f) {
-                                    val width = size.width * 0.5f
-                                    drawRect(
-                                        Brand.horizontalGradient,
-                                        Offset((size.width - width) / 2, 0f),
-                                        Size(width, 3.dp.toPx()),
-                                        alpha = bar,
-                                    )
-                                }
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Box {
-                            Icon(tab.icon, null, Modifier.gradientContent(bar))
-                            if (tab == Tab.NOTIFICATIONS &&
-                                unread > 0
-                            ) {
-                                Badge(unread, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp))
-                            }
-                        }
-                        Spacer(Modifier.height(Space.XS))
-                        Text(
-                            stringResource(tab.label),
-                            style = PmsTheme.type.caption,
-                            fontWeight = if (selected) FontWeight.Bold else null,
-                            maxLines = 1,
-                        )
-                    }
-                }
+            BottomItem(current == Tab.WORK && !notificationsOpen, stringResource(Tab.WORK.label), { onSelect(Tab.WORK) }) {
+                Icon(Tab.WORK.icon, null, Modifier.gradientContent(it))
             }
+            BottomItem(current == Tab.MY_TASKS && !notificationsOpen, stringResource(Tab.MY_TASKS.label), { onSelect(Tab.MY_TASKS) }) {
+                Icon(Tab.MY_TASKS.icon, null, Modifier.gradientContent(it))
+            }
+            BottomItem(notificationsOpen, stringResource(Res.string.nav_notifications), onToggleNotifications) {
+                BellIcon(unread, null, it)
+            }
+            BottomItem(current == Tab.ACCOUNT && !notificationsOpen, stringResource(Tab.ACCOUNT.label), { onSelect(Tab.ACCOUNT) }) {
+                Icon(Tab.ACCOUNT.icon, null, Modifier.gradientContent(it))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.BottomItem(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit,
+    icon: @Composable (highlight: Float) -> Unit,
+) {
+    val colors = PmsTheme.colors
+    val bar by animateFloatAsState(if (selected) 1f else 0f, Motion.fast())
+    CompositionLocalProvider(LocalContentColor provides if (selected) colors.inverseContent else colors.inverseSubtle) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(role = Role.Tab, onClick = onClick)
+                .drawBehind {
+                    if (bar > 0f) {
+                        val width = size.width * 0.5f
+                        drawRect(Brand.horizontalGradient, Offset((size.width - width) / 2, 0f), Size(width, 3.dp.toPx()), alpha = bar)
+                    }
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            icon(bar)
+            Spacer(Modifier.height(Space.XS))
+            Text(label, style = PmsTheme.type.caption, fontWeight = if (selected) FontWeight.Bold else null, maxLines = 1)
         }
     }
 }
@@ -352,7 +430,6 @@ private fun RouteScreen(
         is Route.TaskList -> TaskListScreen(route.id, selectedTask = null)
         is Route.Task -> TaskScreen(route.id, inPane = false)
         Route.MyTasks -> MyTasksScreen()
-        Route.Notifications -> NotificationsScreen()
         Route.Account -> AccountScreen(onLogout)
     }
 }

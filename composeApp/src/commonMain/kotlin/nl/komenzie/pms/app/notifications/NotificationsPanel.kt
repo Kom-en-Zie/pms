@@ -19,7 +19,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -30,16 +33,16 @@ import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.designsystem.AccentDot
 import nl.komenzie.pms.app.designsystem.Avatar
+import nl.komenzie.pms.app.designsystem.Brand
 import nl.komenzie.pms.app.designsystem.EmptyState
 import nl.komenzie.pms.app.designsystem.HorizontalDivider
 import nl.komenzie.pms.app.designsystem.Icon
 import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
-import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.PmsIcons
 import nl.komenzie.pms.app.designsystem.PmsTheme
-import nl.komenzie.pms.app.designsystem.Scaffold
+import nl.komenzie.pms.app.designsystem.SidePanel
 import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.formatRelative
 import nl.komenzie.pms.app.navigation.Route
@@ -94,25 +97,45 @@ private class NotificationsModel(
     }
 }
 
+/**
+ * The notifications as a flyout beside the screen (or over it on narrow windows). Opening one
+ * shows its task in the main area, like a task beside its list; [onOpened] lets the shell close
+ * the flyout when it covers that task.
+ */
 @Composable
-fun NotificationsScreen() {
+fun NotificationsPanel(
+    onClose: () -> Unit,
+    onOpened: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val graph = LocalGraph.current
     val model = rememberModel { NotificationsModel(graph, it) }
     val load by model.notifications.state.collectAsState()
-    Scaffold(
-        topBar = {
-            PmsCenteredTopBar(stringResource(Res.string.nav_notifications)) {
-                IconButton(onClick = model::markAllRead) { Icon(PmsIcons.DoneAll, stringResource(Res.string.notifications_mark_all)) }
-            }
+    val openTask = (graph.navigator.current as? Route.Task)?.id
+    SidePanel(
+        title = stringResource(Res.string.nav_notifications),
+        onClose = onClose,
+        modifier = modifier,
+        actions = {
+            IconButton(onClick = model::markAllRead) { Icon(PmsIcons.DoneAll, stringResource(Res.string.notifications_mark_all)) }
         },
-    ) { padding ->
-        LoadContent(load, model.notifications::refresh, Modifier.padding(padding)) { all ->
+    ) {
+        LoadContent(load, model.notifications::refresh) { all ->
             if (all.isEmpty()) {
                 EmptyState(stringResource(Res.string.notifications_empty))
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                     items(all, key = { it.id.toString() }) { notification ->
-                        NotificationRow(notification, model, Modifier.animateItem(Motion.fast(), Motion.placement, Motion.fast()))
+                        NotificationRow(
+                            notification,
+                            selected = notification.taskId != null && notification.taskId == openTask,
+                            model = model,
+                            onClick = {
+                                model.open(notification)
+                                onOpened()
+                            },
+                            modifier = Modifier.animateItem(Motion.fast(), Motion.placement, Motion.fast()),
+                        )
                     }
                 }
             }
@@ -123,15 +146,23 @@ fun NotificationsScreen() {
 @Composable
 private fun NotificationRow(
     notification: NotificationDto,
+    selected: Boolean,
     model: NotificationsModel,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val unread = notification.readAt == null
-    // Unread: a quiet grey row with the accent dot.
+    val colors = PmsTheme.colors
+    // Unread: a quiet grey row with the accent dot. The one whose task is open gets a bar, like a selected row.
     val background by animateColorAsState(
-        if (unread) PmsTheme.colors.emphasisSecondary else Color.Transparent,
+        when {
+            selected -> colors.selected
+            unread -> colors.emphasisSecondary
+            else -> Color.Transparent
+        },
         Motion.normal(),
     )
+    val bar = if (colors.isDark) Brand.gradient else SolidColor(colors.contentEmphasis)
     val actor = model.graph.users.name(notification.actorId)
 
     fun data(key: String) = (notification.data[key] as? JsonPrimitive)?.contentOrNull ?: ""
@@ -162,22 +193,23 @@ private fun NotificationRow(
                 stringResource(Res.string.notif_other, actor, notification.type)
             }
         }
-    Column(modifier.background(background)) {
+    Column(
+        modifier
+            .background(background)
+            .drawBehind { if (selected) drawRect(bar, size = Size(4.dp.toPx(), size.height)) },
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable {
-                    model.open(
-                        notification,
-                    )
-                }.heightIn(min = 64.dp)
+                .clickable(onClick = onClick)
+                .heightIn(min = 64.dp)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Avatar(actor, 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(text, style = PmsTheme.type.body)
+                Text(text, style = PmsTheme.type.bodySmall)
                 Text(
                     formatRelative(notification.createdAt),
                     style = PmsTheme.type.caption,
