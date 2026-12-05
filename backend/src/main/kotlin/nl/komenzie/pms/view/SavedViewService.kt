@@ -6,9 +6,7 @@ import nl.komenzie.pms.common.error.NotFoundProblem
 import nl.komenzie.pms.common.error.checkVersion
 import nl.komenzie.pms.common.error.throwIfAny
 import nl.komenzie.pms.common.persistence.Db
-import nl.komenzie.pms.common.persistence.asJsonObject
 import nl.komenzie.pms.common.persistence.place
-import nl.komenzie.pms.common.persistence.toShared
 import nl.komenzie.pms.common.security.Caller
 import nl.komenzie.pms.live.ChangePublisher
 import nl.komenzie.pms.shared.access.PermissionLevel
@@ -20,17 +18,6 @@ import nl.komenzie.pms.shared.view.SavedViewDto
 import nl.komenzie.pms.shared.view.UpdateSavedViewRequest
 import nl.komenzie.pms.space.Guards
 import java.util.UUID
-
-/** Where a view lives: a whole space or one list. */
-sealed interface ViewScope {
-    data class Space(
-        val id: UUID,
-    ) : ViewScope
-
-    data class List(
-        val id: UUID,
-    ) : ViewScope
-}
 
 /**
  * Saved views. Shared views (no owner) are visible to everyone who can see the space or list and
@@ -156,16 +143,3 @@ class SavedViewService(
         return dto
     }
 }
-
-fun SavedViewEntity.toDto() =
-    SavedViewDto(
-        id = id.toShared(),
-        spaceId = spaceId?.toShared(),
-        listId = listId?.toShared(),
-        ownerUserId = ownerUserId?.toShared(),
-        name = name,
-        type = type,
-        config = config.asJsonObject(),
-        position = position,
-        version = version,
-    )

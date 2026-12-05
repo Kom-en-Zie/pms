@@ -15,7 +15,7 @@ import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.komenzie.pms.activity.ActivityService
-import nl.komenzie.pms.attachment.AttachmentService
+import nl.komenzie.pms.attachment.TaskAttachmentService
 import nl.komenzie.pms.comment.CommentService
 import nl.komenzie.pms.common.api.created
 import nl.komenzie.pms.common.persistence.toJava
@@ -48,8 +48,13 @@ import java.util.UUID
 @Consumes(MediaType.APPLICATION_JSON)
 class TaskResource(
     private val tasks: TaskService,
+    private val moves: TaskMoveService,
+    private val stages: TaskStageService,
+    private val people: TaskPeopleService,
+    private val taskProperties: TaskPropertyService,
+    private val relations: TaskRelationService,
     private val comments: CommentService,
-    private val attachments: AttachmentService,
+    private val taskAttachments: TaskAttachmentService,
     private val links: ExternalLinkService,
     private val activity: ActivityService,
     private val guards: Guards,
@@ -87,42 +92,42 @@ class TaskResource(
     fun move(
         @PathParam("id") id: UUID,
         request: MoveTaskRequest,
-    ): TaskDto = tasks.move(id, request, currentUser.caller())
+    ): TaskDto = moves.move(id, request, currentUser.caller())
 
     @PUT
     @Path("{id}/stage")
     fun changeStage(
         @PathParam("id") id: UUID,
         request: ChangeStageRequest,
-    ): TaskDto = tasks.changeStage(id, request.stageId.toJava(), currentUser.caller())
+    ): TaskDto = stages.changeStage(id, request.stageId.toJava(), currentUser.caller())
 
     @PUT
     @Path("{id}/assignees/{userId}")
     fun addAssignee(
         @PathParam("id") id: UUID,
         @PathParam("userId") userId: UUID,
-    ): TaskDto = tasks.addAssignee(id, userId, currentUser.caller())
+    ): TaskDto = people.addAssignee(id, userId, currentUser.caller())
 
     @DELETE
     @Path("{id}/assignees/{userId}")
     fun removeAssignee(
         @PathParam("id") id: UUID,
         @PathParam("userId") userId: UUID,
-    ): TaskDto = tasks.removeAssignee(id, userId, currentUser.caller())
+    ): TaskDto = people.removeAssignee(id, userId, currentUser.caller())
 
     @PUT
     @Path("{id}/watchers/{userId}")
     fun watch(
         @PathParam("id") id: UUID,
         @PathParam("userId") userId: UUID,
-    ): TaskDto = tasks.setWatching(id, userId, true, currentUser.caller())
+    ): TaskDto = people.setWatching(id, userId, true, currentUser.caller())
 
     @DELETE
     @Path("{id}/watchers/{userId}")
     fun unwatch(
         @PathParam("id") id: UUID,
         @PathParam("userId") userId: UUID,
-    ): TaskDto = tasks.setWatching(id, userId, false, currentUser.caller())
+    ): TaskDto = people.setWatching(id, userId, false, currentUser.caller())
 
     /** Sets a property value; the body is a type-tagged `PropertyValue`. */
     @PUT
@@ -131,34 +136,34 @@ class TaskResource(
         @PathParam("id") id: UUID,
         @PathParam("propertyId") propertyId: UUID,
         value: PropertyValue,
-    ): TaskDto = tasks.setProperty(id, propertyId, value, currentUser.caller())
+    ): TaskDto = taskProperties.setProperty(id, propertyId, value, currentUser.caller())
 
     @DELETE
     @Path("{id}/properties/{propertyId}")
     fun clearProperty(
         @PathParam("id") id: UUID,
         @PathParam("propertyId") propertyId: UUID,
-    ): TaskDto = tasks.clearProperty(id, propertyId, currentUser.caller())
+    ): TaskDto = taskProperties.clearProperty(id, propertyId, currentUser.caller())
 
     @GET
     @Path("{id}/relations")
     fun relations(
         @PathParam("id") id: UUID,
-    ): List<TaskRelationDto> = tasks.relations(id, currentUser.caller())
+    ): List<TaskRelationDto> = relations.relations(id, currentUser.caller())
 
     @POST
     @Path("{id}/relations")
     fun addRelation(
         @PathParam("id") id: UUID,
         request: CreateRelationRequest,
-    ): Response = created(tasks.addRelation(id, request, currentUser.caller()))
+    ): Response = created(relations.addRelation(id, request, currentUser.caller()))
 
     @DELETE
     @Path("{id}/relations/{relationId}")
     fun deleteRelation(
         @PathParam("id") id: UUID,
         @PathParam("relationId") relationId: UUID,
-    ) = tasks.deleteRelation(id, relationId, currentUser.caller())
+    ) = relations.deleteRelation(id, relationId, currentUser.caller())
 
     @GET
     @Path("{id}/comments")
@@ -186,7 +191,7 @@ class TaskResource(
     @Path("{id}/attachments")
     fun attachments(
         @PathParam("id") id: UUID,
-    ): List<TaskAttachmentDto> = attachments.ofTask(id, currentUser.caller())
+    ): List<TaskAttachmentDto> = taskAttachments.ofTask(id, currentUser.caller())
 
     /** Upload a file straight into the attachments section (multipart field `file`). */
     @POST
@@ -195,14 +200,14 @@ class TaskResource(
     fun upload(
         @PathParam("id") id: UUID,
         @RestForm("file") file: FileUpload?,
-    ): Response = created(attachments.uploadToTask(id, file, currentUser.caller()))
+    ): Response = created(taskAttachments.uploadToTask(id, file, currentUser.caller()))
 
     @DELETE
     @Path("{id}/attachments/{attachmentId}")
     fun removeUpload(
         @PathParam("id") id: UUID,
         @PathParam("attachmentId") attachmentId: UUID,
-    ) = attachments.removeFromTask(id, attachmentId, currentUser.caller())
+    ) = taskAttachments.removeFromTask(id, attachmentId, currentUser.caller())
 
     @GET
     @Path("{id}/links")

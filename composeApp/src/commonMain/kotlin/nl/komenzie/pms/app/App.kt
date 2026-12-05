@@ -16,9 +16,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.komenzie.pms.app.data.ApiClient
 import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
-import nl.komenzie.pms.app.designsystem.Motion
-import nl.komenzie.pms.app.designsystem.PmsTheme
-import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.foundation.Surface
+import nl.komenzie.pms.app.designsystem.theme.Motion
+import nl.komenzie.pms.app.designsystem.theme.PmsTheme
 import nl.komenzie.pms.app.platform.Platform
 import nl.komenzie.pms.app.session.LoadingScreen
 import nl.komenzie.pms.app.session.LoginScreen

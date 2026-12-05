@@ -11,7 +11,6 @@ import nl.komenzie.pms.common.error.ValidationProblem
 import nl.komenzie.pms.common.error.throwIfAny
 import nl.komenzie.pms.common.persistence.Db
 import nl.komenzie.pms.common.persistence.toJava
-import nl.komenzie.pms.common.persistence.toShared
 import nl.komenzie.pms.common.security.Caller
 import nl.komenzie.pms.live.ChangePublisher
 import nl.komenzie.pms.notification.NotificationService
@@ -215,16 +214,3 @@ class CommentService(
         return dto
     }
 }
-
-fun CommentEntity.toDto() =
-    CommentDto(
-        id = id.toShared(),
-        taskId = taskId.toShared(),
-        parentCommentId = parentCommentId?.toShared(),
-        authorId = authorId?.toShared(),
-        body = body,
-        createdAt = createdAt.toShared(),
-        editedAt = editedAt?.toShared(),
-        deletedAt = deletedAt?.toShared(),
-        version = version,
-    )

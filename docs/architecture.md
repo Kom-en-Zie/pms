@@ -58,20 +58,27 @@ The base package is `nl.komenzie.pms`. Code is organised **by feature first**, t
 shared      nl.komenzie.pms.shared.api           ApiPaths, cross-cutting API types (errors, paging)
             nl.komenzie.pms.shared.<feature>     DTOs, enums, validation for one feature
 
-backend     nl.komenzie.pms.<feature>            e.g. nl.komenzie.pms.equipment
-              ├── <Feature>Resource.kt           JAX-RS resource (REST endpoints)
-              ├── <Feature>Service.kt            business logic, transactions
+backend     nl.komenzie.pms.<feature>            e.g. nl.komenzie.pms.task
+              ├── <Feature>Resource.kt           JAX-RS resource (REST endpoints), one per URL prefix
+              ├── <Feature>Service.kt            business logic, transactions; one service per concern
+              │                                  (e.g. TaskService, TaskMoveService, TaskPeopleService)
               ├── <Feature>Entity.kt             JPA entity + Panache repository
               └── <Feature>Mapper.kt             entity ⇄ shared DTO
             nl.komenzie.pms.common               cross-cutting: error mapping, security, config
 
 composeApp  nl.komenzie.pms.app                  App(): theme, session, logged-in AppGraph
-            nl.komenzie.pms.app.shell            AppShell (adaptive navigation, transitions, snackbars), rememberModel
-            nl.komenzie.pms.app.navigation       Route, Navigator (back stack per tab, synced with browser history)
+            nl.komenzie.pms.app.shell            AppShell, screens and transitions, rememberModel; navbar/ (top and bottom bars)
+            nl.komenzie.pms.app.navigation       Route, Tab, Navigator (back stack per tab, synced with browser history)
             nl.komenzie.pms.app.data             ApiClient (Ktor), LiveUpdates, AppGraph, Resource (cached, refreshable data)
-            nl.komenzie.pms.app.designsystem     theme, motion, icons, components, pickers
-            nl.komenzie.pms.app.richtext         AsciiDoc renderer, @-mention text field
-            nl.komenzie.pms.app.<feature>        <Feature>Screen.kt with its model (spaces, lists, tasks, mytasks, ...)
+            nl.komenzie.pms.app.designsystem     the Tractie-based components (ADR 0013), one per file, in
+                                                 theme, foundation, icons, button, input, chip, overlay,
+                                                 layout, feedback and date
+            nl.komenzie.pms.app.components       PMS components used by several screens (avatar, stage tag,
+                                                 quick add, stage menu, …)
+            nl.komenzie.pms.app.format           dates and file sizes as text
+            nl.komenzie.pms.app.richtext         AsciiDoc parser and renderer, editor, mention/ (@-mentions)
+            nl.komenzie.pms.app.<feature>        <Feature>Screen.kt with its model and its parts in sub-packages
+                                                 (spaces, lists, tasks, mytasks, manage, account, ...)
 ```
 
 The domain packages (`space`, `workflow`, `property`, `list`, `task`, `comment`, `attachment`, ...)

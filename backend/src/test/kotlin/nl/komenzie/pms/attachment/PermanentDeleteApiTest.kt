@@ -36,7 +36,7 @@ class PermanentDeleteApiTest {
     lateinit var storage: LocalAttachmentStorage
 
     @Inject
-    lateinit var attachments: AttachmentService
+    lateinit var attachments: AttachmentTrashService
 
     private val admin by lazy { devLogin() }
 

@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response
 import kotlinx.serialization.json.JsonElement
 import nl.komenzie.pms.activity.ActivityService
 import nl.komenzie.pms.attachment.AttachmentService
+import nl.komenzie.pms.attachment.AttachmentTrashService
 import nl.komenzie.pms.common.api.created
 import nl.komenzie.pms.common.security.CurrentUser
 import nl.komenzie.pms.list.TaskListService
@@ -56,11 +57,14 @@ import java.util.UUID
 @Consumes(MediaType.APPLICATION_JSON)
 class SpaceResource(
     private val spaces: SpaceService,
+    private val settings: SpaceSettingsService,
+    private val grants: SpaceGrantService,
     private val workflows: WorkflowService,
     private val properties: PropertyService,
     private val lists: TaskListService,
     private val views: SavedViewService,
     private val attachments: AttachmentService,
+    private val attachmentTrash: AttachmentTrashService,
     private val activity: ActivityService,
     private val guards: Guards,
     private val currentUser: CurrentUser,
@@ -109,7 +113,7 @@ class SpaceResource(
     @Path("{id}/settings")
     fun settings(
         @PathParam("id") id: UUID,
-    ): SpaceSettingsDto = spaces.settings(id, currentUser.caller())
+    ): SpaceSettingsDto = settings.settings(id, currentUser.caller())
 
     @PUT
     @Path("{id}/settings/{key}")
@@ -117,14 +121,14 @@ class SpaceResource(
         @PathParam("id") id: UUID,
         @PathParam("key") key: String,
         value: JsonElement,
-    ): SpaceSettingsDto = spaces.putSetting(id, key, value, currentUser.caller())
+    ): SpaceSettingsDto = settings.putSetting(id, key, value, currentUser.caller())
 
     @DELETE
     @Path("{id}/settings/{key}")
     fun deleteSetting(
         @PathParam("id") id: UUID,
         @PathParam("key") key: String,
-    ) = spaces.deleteSetting(id, key, currentUser.caller())
+    ) = settings.deleteSetting(id, key, currentUser.caller())
 
     // --- Access --------------------------------------------------------------------------------
 
@@ -132,14 +136,14 @@ class SpaceResource(
     @Path("{id}/grants")
     fun grants(
         @PathParam("id") id: UUID,
-    ): SpaceAccessDto = spaces.grants(id, currentUser.caller())
+    ): SpaceAccessDto = grants.grants(id, currentUser.caller())
 
     @POST
     @Path("{id}/grants")
     fun addGrant(
         @PathParam("id") id: UUID,
         request: CreateGrantRequest,
-    ): Response = created(spaces.addGrant(id, request, currentUser.caller()))
+    ): Response = created(grants.addGrant(id, request, currentUser.caller()))
 
     @PATCH
     @Path("{id}/grants/{grantId}")
@@ -147,14 +151,14 @@ class SpaceResource(
         @PathParam("id") id: UUID,
         @PathParam("grantId") grantId: UUID,
         request: UpdateGrantRequest,
-    ): SpaceGrantDto = spaces.updateGrant(id, grantId, request, currentUser.caller())
+    ): SpaceGrantDto = grants.updateGrant(id, grantId, request, currentUser.caller())
 
     @DELETE
     @Path("{id}/grants/{grantId}")
     fun deleteGrant(
         @PathParam("id") id: UUID,
         @PathParam("grantId") grantId: UUID,
-    ) = spaces.deleteGrant(id, grantId, currentUser.caller())
+    ) = grants.deleteGrant(id, grantId, currentUser.caller())
 
     // --- Definitions ---------------------------------------------------------------------------
 
@@ -232,7 +236,7 @@ class SpaceResource(
     @Path("{id}/attachments/deleted")
     fun deletedAttachments(
         @PathParam("id") id: UUID,
-    ): List<DeletedAttachmentDto> = attachments.deletedInSpace(id, currentUser.caller())
+    ): List<DeletedAttachmentDto> = attachmentTrash.deletedInSpace(id, currentUser.caller())
 
     @GET
     @Path("{id}/activity")

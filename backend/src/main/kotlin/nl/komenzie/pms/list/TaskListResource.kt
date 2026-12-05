@@ -46,6 +46,8 @@ import java.util.UUID
 @Consumes(MediaType.APPLICATION_JSON)
 class TaskListResource(
     private val lists: TaskListService,
+    private val listProperties: TaskListPropertyService,
+    private val listWorkflows: TaskListWorkflowService,
     private val tasks: TaskService,
     private val views: SavedViewService,
     private val links: ExternalLinkService,
@@ -85,14 +87,14 @@ class TaskListResource(
     fun changeWorkflow(
         @PathParam("id") id: UUID,
         request: ChangeWorkflowRequest,
-    ): TaskListDto = lists.changeWorkflow(id, request, currentUser.caller())
+    ): TaskListDto = listWorkflows.changeWorkflow(id, request, currentUser.caller())
 
     /** The properties this list shows, in order, with whether they are required. */
     @GET
     @Path("{id}/properties")
     fun properties(
         @PathParam("id") id: UUID,
-    ): List<EffectiveProperty> = lists.effectiveProperties(id, currentUser.caller())
+    ): List<EffectiveProperty> = listProperties.effectiveProperties(id, currentUser.caller())
 
     @PUT
     @Path("{id}/properties/{propertyId}")
@@ -100,14 +102,14 @@ class TaskListResource(
         @PathParam("id") id: UUID,
         @PathParam("propertyId") propertyId: UUID,
         request: UpdateListPropertyRequest,
-    ): TaskListDto = lists.setProperty(id, propertyId, request, currentUser.caller())
+    ): TaskListDto = listProperties.setProperty(id, propertyId, request, currentUser.caller())
 
     @DELETE
     @Path("{id}/properties/{propertyId}")
     fun resetProperty(
         @PathParam("id") id: UUID,
         @PathParam("propertyId") propertyId: UUID,
-    ): TaskListDto = lists.resetProperty(id, propertyId, currentUser.caller())
+    ): TaskListDto = listProperties.resetProperty(id, propertyId, currentUser.caller())
 
     /** All tasks, subtasks included. */
     @GET

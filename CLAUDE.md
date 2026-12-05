@@ -30,6 +30,10 @@ docker compose up --build                           # full stack on :8080 (needs
 
 ## Rules
 
+- Keep files small and focused. A component (or service, model, DTO group) that can be used on its
+  own gets its own file; group related files in sub-packages (e.g. `designsystem/button`,
+  `tasks/sections`). Split a service by concern rather than letting it grow (`TaskService`,
+  `TaskMoveService`, `TaskPeopleService`, …).
 - Define DTOs and validation **once** in `shared`, and reuse them in backend and client.
 - Schema changes go in a **new** Flyway migration (`backend/src/main/resources/db/migration/V<n>__*.sql`).
   Never edit an existing migration. Hibernate must not manage the schema.

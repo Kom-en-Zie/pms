@@ -24,7 +24,6 @@ import nl.komenzie.pms.shared.access.PermissionLevel
 import nl.komenzie.pms.shared.activity.ActivityTypes
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.api.WellKnownIds
-import nl.komenzie.pms.shared.list.ChangeWorkflowRequest
 import nl.komenzie.pms.shared.list.CreateTaskListRequest
 import nl.komenzie.pms.shared.list.MoveTaskListRequest
 import nl.komenzie.pms.shared.list.TaskListDto
@@ -33,21 +32,14 @@ import nl.komenzie.pms.shared.list.TaskListValidation
 import nl.komenzie.pms.shared.list.UpdateTaskListRequest
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
-import nl.komenzie.pms.shared.property.EffectiveProperties
-import nl.komenzie.pms.shared.property.EffectiveProperty
-import nl.komenzie.pms.shared.property.UpdateListPropertyRequest
 import nl.komenzie.pms.shared.settings.SpaceSettings
 import nl.komenzie.pms.shared.space.SpaceKind
 import nl.komenzie.pms.shared.validation.ValidationError
-import nl.komenzie.pms.shared.workflow.StageMapping
 import nl.komenzie.pms.space.AccessService
 import nl.komenzie.pms.space.Guards
-import nl.komenzie.pms.space.SpaceService
-import nl.komenzie.pms.task.TaskEntity
-import nl.komenzie.pms.task.TaskService
-import nl.komenzie.pms.workflow.StageEntity
+import nl.komenzie.pms.space.SpaceSettingsService
+import nl.komenzie.pms.task.TaskCopier
 import nl.komenzie.pms.workflow.WorkflowEntity
-import nl.komenzie.pms.workflow.WorkflowService
 import java.time.Instant
 import java.util.UUID
 
@@ -55,9 +47,9 @@ import java.util.UUID
 class TaskListService(
     private val access: AccessService,
     private val guards: Guards,
-    private val spaces: SpaceService,
+    private val spaceSettings: SpaceSettingsService,
     private val properties: PropertyService,
-    private val tasks: TaskService,
+    private val copier: TaskCopier,
     private val activity: ActivityService,
     private val changes: ChangePublisher,
     private val db: Db,
@@ -99,7 +91,7 @@ class TaskListService(
         val workflowId =
             request.workflowId?.toJava()
                 ?: template?.workflowId
-                ?: spaces.effective(spaceId, SpaceSettings.DEFAULT_WORKFLOW)?.toJava()
+                ?: spaceSettings.effective(spaceId, SpaceSettings.DEFAULT_WORKFLOW)?.toJava()
                 ?: WellKnownIds.DEFAULT_WORKFLOW.toJava()
         requireUsableWorkflow(workflowId, spaceId)
         val siblings = TaskListEntity.list("spaceId", spaceId)
@@ -133,7 +125,7 @@ class TaskListService(
                     }.persist()
             }
             db.flush()
-            tasks.copyTasks(template, list, caller)
+            copier.copyTasks(template, list, caller)
         }
         db.flush()
         return publish(list, ChangeOperation.CREATED, caller)
@@ -219,94 +211,6 @@ class TaskListService(
         return publish(list, ChangeOperation.UPDATED, caller)
     }
 
-    /** Switches the list to another workflow and moves every task to a stage of it. */
-    @Transactional
-    fun changeWorkflow(
-        id: UUID,
-        request: ChangeWorkflowRequest,
-        caller: Caller,
-    ): TaskListDto {
-        val list = guards.list(id, caller, PermissionLevel.EDIT)
-        val workflowId = request.workflowId.toJava()
-        if (workflowId == list.workflowId) return list.toDto()
-        requireUsableWorkflow(workflowId, list.spaceId)
-        val targetStages = StageEntity.ofWorkflow(workflowId).filter { it.archivedAt == null }
-        val mapping =
-            StageMapping
-                .map(
-                    StageEntity.ofWorkflow(list.workflowId).map { it.toDto() },
-                    WorkflowEntity.findById(workflowId)!!.toDto(targetStages),
-                    request.stageMapping,
-                ).mapKeys { it.key.toJava() }
-                .mapValues { it.value.toJava() }
-        val categories = targetStages.associate { it.id to it.category }
-        val moved = TaskEntity.list("listId", id)
-        moved.forEach {
-            it.stageId = mapping.getValue(it.stageId)
-            WorkflowService.applyCompletion(it, categories.getValue(it.stageId), caller.userId)
-            it.updatedBy = caller.userId
-        }
-        list.workflowId = workflowId
-        list.updatedBy = caller.userId
-        db.flush()
-        moved.forEach { tasks.publish(it, list.spaceId, ChangeOperation.UPDATED, caller) }
-        return publish(list, ChangeOperation.UPDATED, caller)
-    }
-
-    // --- Properties ----------------------------------------------------------------------------
-
-    /** The properties this list shows, in order. */
-    @Transactional
-    fun effectiveProperties(
-        id: UUID,
-        caller: Caller,
-    ): List<EffectiveProperty> {
-        val list = guards.list(id, caller, PermissionLevel.VIEW)
-        return EffectiveProperties.forList(
-            properties.availableIn(list.spaceId),
-            ListPropertyEntity.list("id.listId", id).map { it.toDto() },
-        )
-    }
-
-    @Transactional
-    fun setProperty(
-        id: UUID,
-        propertyId: UUID,
-        request: UpdateListPropertyRequest,
-        caller: Caller,
-    ): TaskListDto {
-        val list = guards.list(id, caller, PermissionLevel.EDIT)
-        if (properties.availableIn(list.spaceId).none { it.id.toJava() == propertyId }) {
-            throw ValidationProblem(listOf(ValidationError("propertyId", "property_not_available")))
-        }
-        val row =
-            ListPropertyEntity.findById(ListPropertyId(id, propertyId))
-                ?: ListPropertyEntity().also {
-                    it.id = ListPropertyId(id, propertyId)
-                    it.persist()
-                }
-        row.enabled = request.enabled
-        row.required = request.required
-        row.position = request.position
-        list.updatedAt = Instant.now()
-        db.flush()
-        return publish(list, ChangeOperation.UPDATED, caller)
-    }
-
-    /** Back to the property's default (shown if it applies to all lists, else not). */
-    @Transactional
-    fun resetProperty(
-        id: UUID,
-        propertyId: UUID,
-        caller: Caller,
-    ): TaskListDto {
-        val list = guards.list(id, caller, PermissionLevel.EDIT)
-        ListPropertyEntity.deleteById(ListPropertyId(id, propertyId))
-        list.updatedAt = Instant.now()
-        db.flush()
-        return publish(list, ChangeOperation.UPDATED, caller)
-    }
-
     /** Deletes the list and all its tasks. Needs MANAGE on the space; archive instead to keep it. */
     @Transactional
     fun delete(
@@ -321,7 +225,7 @@ class TaskListService(
         changes.publish(EntityType.TASK_LIST, id, ChangeOperation.DELETED, list.spaceId, caller.userId)
     }
 
-    private fun requireUsableWorkflow(
+    internal fun requireUsableWorkflow(
         workflowId: UUID,
         spaceId: UUID,
     ) {
@@ -331,7 +235,7 @@ class TaskListService(
         }
     }
 
-    private fun publish(
+    internal fun publish(
         list: TaskListEntity,
         operation: ChangeOperation,
         caller: Caller,
@@ -348,25 +252,3 @@ class TaskListService(
         return dto
     }
 }
-
-fun TaskListEntity.toDto() =
-    TaskListDto(
-        id = id.toShared(),
-        spaceId = spaceId.toShared(),
-        kind = kind,
-        name = name,
-        description = description,
-        color = color,
-        icon = icon,
-        workflowId = workflowId.toShared(),
-        position = position,
-        startDate = startDate?.toShared(),
-        endDate = endDate?.toShared(),
-        status = status,
-        closedAt = closedAt?.toShared(),
-        isTemplate = isTemplate,
-        templateId = templateId?.toShared(),
-        properties = ListPropertyEntity.list("id.listId", id).map { it.toDto() },
-        archivedAt = archivedAt?.toShared(),
-        version = version,
-    )

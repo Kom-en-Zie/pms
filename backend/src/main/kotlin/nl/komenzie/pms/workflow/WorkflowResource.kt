@@ -29,6 +29,7 @@ import java.util.UUID
 @Consumes(MediaType.APPLICATION_JSON)
 class WorkflowResource(
     private val workflows: WorkflowService,
+    private val stages: StageService,
     private val currentUser: CurrentUser,
 ) {
     @GET
@@ -55,7 +56,7 @@ class WorkflowResource(
     fun addStage(
         @PathParam("id") id: UUID,
         request: CreateStageRequest,
-    ): Response = created(workflows.addStage(id, request, currentUser.caller()))
+    ): Response = created(stages.addStage(id, request, currentUser.caller()))
 
     @PATCH
     @Path("{id}/stages/{stageId}")
@@ -63,7 +64,7 @@ class WorkflowResource(
         @PathParam("id") id: UUID,
         @PathParam("stageId") stageId: UUID,
         request: UpdateStageRequest,
-    ): WorkflowDto = workflows.updateStage(id, stageId, request, currentUser.caller())
+    ): WorkflowDto = stages.updateStage(id, stageId, request, currentUser.caller())
 
     @POST
     @Path("{id}/stages/{stageId}/move")
@@ -71,7 +72,7 @@ class WorkflowResource(
         @PathParam("id") id: UUID,
         @PathParam("stageId") stageId: UUID,
         request: MoveRequest,
-    ): WorkflowDto = workflows.moveStage(id, stageId, request.placement, currentUser.caller())
+    ): WorkflowDto = stages.moveStage(id, stageId, request.placement, currentUser.caller())
 
     /** Tasks in the stage move to `moveTasksTo` (required when the stage is in use). */
     @DELETE
@@ -80,5 +81,5 @@ class WorkflowResource(
         @PathParam("id") id: UUID,
         @PathParam("stageId") stageId: UUID,
         @QueryParam("moveTasksTo") moveTasksTo: UUID?,
-    ): WorkflowDto = workflows.deleteStage(id, stageId, moveTasksTo, currentUser.caller())
+    ): WorkflowDto = stages.deleteStage(id, stageId, moveTasksTo, currentUser.caller())
 }

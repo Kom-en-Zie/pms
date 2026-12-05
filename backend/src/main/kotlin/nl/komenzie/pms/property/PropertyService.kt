@@ -8,8 +8,6 @@ import nl.komenzie.pms.common.error.checkVersion
 import nl.komenzie.pms.common.error.throwIfAny
 import nl.komenzie.pms.common.persistence.Db
 import nl.komenzie.pms.common.persistence.place
-import nl.komenzie.pms.common.persistence.toJsonText
-import nl.komenzie.pms.common.persistence.toShared
 import nl.komenzie.pms.common.security.Caller
 import nl.komenzie.pms.list.TaskListEntity
 import nl.komenzie.pms.live.ChangePublisher
@@ -18,12 +16,8 @@ import nl.komenzie.pms.shared.api.Placement
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
-import nl.komenzie.pms.shared.property.CreateOptionRequest
 import nl.komenzie.pms.shared.property.CreatePropertyRequest
 import nl.komenzie.pms.shared.property.PropertyDefinitionDto
-import nl.komenzie.pms.shared.property.PropertyType
-import nl.komenzie.pms.shared.property.PropertyValue
-import nl.komenzie.pms.shared.property.UpdateOptionRequest
 import nl.komenzie.pms.shared.property.UpdatePropertyRequest
 import nl.komenzie.pms.space.AccessService
 import nl.komenzie.pms.space.Guards
@@ -155,107 +149,7 @@ class PropertyService(
         publishTasks(affected, caller)
     }
 
-    // --- Options -------------------------------------------------------------------------------
-
-    @Transactional
-    fun addOption(
-        id: UUID,
-        request: CreateOptionRequest,
-        caller: Caller,
-    ): PropertyDefinitionDto {
-        request.validate().throwIfAny()
-        val property = load(id, caller, manage = true)
-        requireSelect(property)
-        val options = PropertyOptionEntity.list("propertyId", id)
-        requireUniqueLabel(options, request.label)
-        val (position, _) = place(options, request.placement, { it.id }, { it.position }, { o, p -> o.position = p })
-        PropertyOptionEntity()
-            .also {
-                it.propertyId = id
-                it.label = request.label.trim()
-                it.color = request.color
-                it.position = position
-            }.persist()
-        db.flush()
-        return publish(property, ChangeOperation.UPDATED, caller)
-    }
-
-    @Transactional
-    fun updateOption(
-        id: UUID,
-        optionId: UUID,
-        request: UpdateOptionRequest,
-        caller: Caller,
-    ): PropertyDefinitionDto {
-        request.validate().throwIfAny()
-        val property = load(id, caller, manage = true)
-        val options = PropertyOptionEntity.list("propertyId", id)
-        val option = options.firstOrNull { it.id == optionId } ?: throw NotFoundProblem("option.not_found")
-        request.label?.trim()?.takeIf { it != option.label }?.let {
-            requireUniqueLabel(options - option, it)
-            option.label = it
-        }
-        request.color?.let { option.color = it.value }
-        request.archived?.let { option.archivedAt = if (it) option.archivedAt ?: Instant.now() else null }
-        option.updatedAt = Instant.now()
-        db.flush()
-        return publish(property, ChangeOperation.UPDATED, caller)
-    }
-
-    @Transactional
-    fun moveOption(
-        id: UUID,
-        optionId: UUID,
-        placement: Placement,
-        caller: Caller,
-    ): PropertyDefinitionDto {
-        val property = load(id, caller, manage = true)
-        val options = PropertyOptionEntity.list("propertyId", id)
-        val option = options.firstOrNull { it.id == optionId } ?: throw NotFoundProblem("option.not_found")
-        option.position = place(options - option, placement, { it.id }, { it.position }, { o, p -> o.position = p }).first
-        db.flush()
-        return publish(property, ChangeOperation.UPDATED, caller)
-    }
-
-    /** Deletes an option and removes it from every task. Archive it instead to keep existing values. */
-    @Transactional
-    fun deleteOption(
-        id: UUID,
-        optionId: UUID,
-        caller: Caller,
-    ): PropertyDefinitionDto {
-        val property = load(id, caller, manage = true)
-        val option = PropertyOptionEntity.findById(optionId)?.takeIf { it.propertyId == id } ?: throw NotFoundProblem("option.not_found")
-        val shared = optionId.toShared()
-        val affected = ArrayList<UUID>()
-        for (row in TaskPropertyValueEntity.list("id.propertyId", id)) {
-            when (val value = PmsJson.decodeFromString(PropertyValue.serializer(), row.value)) {
-                is PropertyValue.Select -> {
-                    if (value.optionId == shared) {
-                        row.delete()
-                        affected += row.id.taskId!!
-                    }
-                }
-
-                is PropertyValue.MultiSelect -> {
-                    if (shared in value.optionIds) {
-                        row.value = PropertyValue.serializer().toJsonText(PropertyValue.MultiSelect(value.optionIds - shared))
-                        affected += row.id.taskId!!
-                    }
-                }
-
-                else -> {
-                    Unit
-                }
-            }
-        }
-        option.delete()
-        db.flush()
-        publishTasks(affected, caller)
-        return publish(property, ChangeOperation.UPDATED, caller)
-    }
-
-    private fun load(
+    internal fun load(
         id: UUID,
         caller: Caller,
         manage: Boolean,
@@ -265,14 +159,8 @@ class PropertyService(
         return property
     }
 
-    private fun optionsOf(propertyIds: List<UUID>): Map<UUID, List<PropertyOptionEntity>> =
+    internal fun optionsOf(propertyIds: List<UUID>): Map<UUID, List<PropertyOptionEntity>> =
         if (propertyIds.isEmpty()) emptyMap() else PropertyOptionEntity.list("propertyId in ?1", propertyIds).groupBy { it.propertyId }
-
-    private fun requireSelect(property: PropertyDefinitionEntity) {
-        if (property.type != PropertyType.SELECT && property.type != PropertyType.MULTI_SELECT) {
-            throw ConflictProblem("property.no_options", "Only SELECT and MULTI_SELECT properties have options")
-        }
-    }
 
     private fun requireUniqueName(
         siblings: List<PropertyDefinitionEntity>,
@@ -283,16 +171,7 @@ class PropertyService(
         }
     }
 
-    private fun requireUniqueLabel(
-        options: List<PropertyOptionEntity>,
-        label: String,
-    ) {
-        if (options.any { it.archivedAt == null && it.label.equals(label.trim(), ignoreCase = true) }) {
-            throw ConflictProblem("option.label_taken", "This property already has an option with this label")
-        }
-    }
-
-    private fun publish(
+    internal fun publish(
         property: PropertyDefinitionEntity,
         operation: ChangeOperation,
         caller: Caller,
@@ -309,7 +188,7 @@ class PropertyService(
         return dto
     }
 
-    private fun publishTasks(
+    internal fun publishTasks(
         taskIds: List<UUID>,
         caller: Caller,
     ) {

@@ -3,7 +3,6 @@ package nl.komenzie.pms.space
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import jakarta.ws.rs.core.Response
-import kotlinx.serialization.json.JsonElement
 import nl.komenzie.pms.attachment.AttachmentEntity
 import nl.komenzie.pms.common.error.ConflictProblem
 import nl.komenzie.pms.common.error.NotFoundProblem
@@ -17,33 +16,20 @@ import nl.komenzie.pms.common.persistence.toJava
 import nl.komenzie.pms.common.persistence.toShared
 import nl.komenzie.pms.common.security.AuthenticatedSession
 import nl.komenzie.pms.common.security.Caller
-import nl.komenzie.pms.directory.DirectoryGroupEntity
 import nl.komenzie.pms.list.TaskListEntity
 import nl.komenzie.pms.live.ChangePublisher
 import nl.komenzie.pms.property.ListPropertyEntity
 import nl.komenzie.pms.property.PropertyDefinitionEntity
-import nl.komenzie.pms.shared.access.CreateGrantRequest
 import nl.komenzie.pms.shared.access.PermissionLevel
-import nl.komenzie.pms.shared.access.Principal
-import nl.komenzie.pms.shared.access.PrincipalType
-import nl.komenzie.pms.shared.access.SpaceAccessDto
-import nl.komenzie.pms.shared.access.SpaceGrantDto
-import nl.komenzie.pms.shared.access.UpdateGrantRequest
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
-import nl.komenzie.pms.shared.settings.SettingScope
-import nl.komenzie.pms.shared.settings.SettingsResolver
-import nl.komenzie.pms.shared.settings.SpaceSettings
 import nl.komenzie.pms.shared.space.CreateSpaceRequest
-import nl.komenzie.pms.shared.space.EffectiveSettingDto
 import nl.komenzie.pms.shared.space.MoveSpaceRequest
 import nl.komenzie.pms.shared.space.SpaceDto
 import nl.komenzie.pms.shared.space.SpaceKind
-import nl.komenzie.pms.shared.space.SpaceSettingsDto
 import nl.komenzie.pms.shared.space.UpdateSpaceRequest
 import nl.komenzie.pms.shared.validation.ValidationError
-import nl.komenzie.pms.user.AppUserEntity
 import nl.komenzie.pms.workflow.WorkflowEntity
 import java.time.Instant
 import java.util.UUID
@@ -202,208 +188,6 @@ class SpaceService(
         changes.publish(EntityType.SPACE, id, ChangeOperation.DELETED, space.parentId, caller.userId)
     }
 
-    // --- Settings ------------------------------------------------------------------------------
-
-    @Transactional
-    fun settings(
-        id: UUID,
-        caller: Caller,
-    ): SpaceSettingsDto {
-        guards.space(id, caller, PermissionLevel.VIEW)
-        val path = access.pathFromRoot(id)
-        val stored = SpaceSettingEntity.list("id.spaceId in ?1", path).groupBy { it.id.spaceId!! }
-        val perSpace = path.map { spaceId -> stored[spaceId].orEmpty().associate { it.id.key!! to PmsJson.parseToJsonElement(it.value) } }
-        val resolver = SettingsResolver(perSpace)
-        return SpaceSettingsDto(
-            own = perSpace.last(),
-            effective =
-                SpaceSettings.all.map { key ->
-                    val source = resolver.sourceIndex(key)
-                    EffectiveSettingDto(
-                        key = key.key,
-                        value = source?.let { perSpace[it].getValue(key.key) } ?: encodeDefault(key),
-                        sourceSpaceId = source?.let { path[it].toShared() },
-                    )
-                },
-        )
-    }
-
-    /** The effective value of [key] for a space. */
-    @Transactional
-    fun <T> effective(
-        spaceId: UUID,
-        key: nl.komenzie.pms.shared.settings.SettingKey<T>,
-    ): T {
-        val path = access.pathFromRoot(spaceId)
-        val stored = SpaceSettingEntity.list("id.spaceId in ?1 and id.key = ?2", path, key.key).associateBy { it.id.spaceId!! }
-        return SettingsResolver(
-            path.map { s ->
-                stored[s]?.let { mapOf(key.key to PmsJson.parseToJsonElement(it.value)) } ?: emptyMap()
-            },
-        ).get(key)
-    }
-
-    @Transactional
-    fun putSetting(
-        id: UUID,
-        key: String,
-        value: JsonElement,
-        caller: Caller,
-    ): SpaceSettingsDto {
-        val space = guards.space(id, caller, PermissionLevel.MANAGE)
-        val setting = SpaceSettings.byKey(key) ?: throw ValidationProblem(listOf(ValidationError("key", "unknown_setting")))
-        if (setting.scope == SettingScope.GLOBAL_ONLY && space.kind != SpaceKind.GLOBAL) {
-            throw ValidationProblem(listOf(ValidationError("key", "global_only")))
-        }
-        runCatching {
-            setting.decode(
-                value,
-            )
-        }.getOrElse { throw ValidationProblem(listOf(ValidationError("value", ValidationError.INVALID_VALUE))) }
-        if (setting.key == SpaceSettings.DEFAULT_WORKFLOW.key) {
-            SpaceSettings.DEFAULT_WORKFLOW.decode(value)?.let { workflowId ->
-                val workflow = WorkflowEntity.findById(workflowId.toJava())
-                if (workflow == null || workflow.archivedAt != null || workflow.ownerSpaceId !in access.pathFromRoot(id)) {
-                    throw ValidationProblem(listOf(ValidationError("value", "workflow_not_available")))
-                }
-            }
-        }
-        val entity =
-            SpaceSettingEntity.findById(SpaceSettingId(id, key))
-                ?: SpaceSettingEntity().also {
-                    it.id = SpaceSettingId(id, key)
-                    it.value = value.toString()
-                    it.persist()
-                }
-        entity.value = value.toString()
-        entity.updatedAt = Instant.now()
-        entity.updatedBy = caller.userId
-        db.flush()
-        changes.publish(EntityType.SPACE_SETTING, id, ChangeOperation.UPDATED, id, caller.userId)
-        return settings(id, caller)
-    }
-
-    @Transactional
-    fun deleteSetting(
-        id: UUID,
-        key: String,
-        caller: Caller,
-    ) {
-        guards.space(id, caller, PermissionLevel.MANAGE)
-        if (SpaceSettingEntity.deleteById(SpaceSettingId(id, key))) {
-            changes.publish(EntityType.SPACE_SETTING, id, ChangeOperation.UPDATED, id, caller.userId)
-        }
-    }
-
-    // --- Access --------------------------------------------------------------------------------
-
-    @Transactional
-    fun grants(
-        id: UUID,
-        caller: Caller,
-    ): SpaceAccessDto {
-        guards.space(id, caller, PermissionLevel.MANAGE)
-        val path = access.pathFromRoot(id)
-        val all = SpaceGrantEntity.list("spaceId in ?1", path)
-        val users = AppUserEntity.list("id in ?1", all.mapNotNull { it.userId }.ifEmpty { listOf(UUID(0, 0)) }).associateBy { it.id }
-        val groups =
-            DirectoryGroupEntity
-                .list(
-                    "id in ?1",
-                    all.mapNotNull { it.groupId }.ifEmpty { listOf(UUID(0, 0)) },
-                ).associateBy { it.id }
-
-        fun dto(grant: SpaceGrantEntity) = grant.toDto(grant.userId?.let(users::get), grant.groupId?.let(groups::get))
-        return SpaceAccessDto(
-            grants = all.filter { it.spaceId == id }.map(::dto),
-            inherited = all.filter { it.spaceId != id }.sortedBy { path.indexOf(it.spaceId) }.map(::dto),
-        )
-    }
-
-    /** Adds a grant, or changes the level if the principal already has one on this space. */
-    @Transactional
-    fun addGrant(
-        id: UUID,
-        request: CreateGrantRequest,
-        caller: Caller,
-    ): SpaceGrantDto {
-        guards.space(id, caller, PermissionLevel.MANAGE)
-        val (type, userId, groupId) =
-            when (val principal = request.principal) {
-                is Principal.User -> Triple(PrincipalType.USER, principal.userId.toJava(), null)
-                is Principal.Group -> Triple(PrincipalType.GROUP, null, principal.groupId.toJava())
-                Principal.AllUsers -> Triple(PrincipalType.ALL_USERS, null, null)
-            }
-        val user =
-            userId?.let {
-                AppUserEntity.findById(
-                    it,
-                ) ?: throw ValidationProblem(listOf(ValidationError("principal", "unknown_user")))
-            }
-        val group =
-            groupId?.let {
-                DirectoryGroupEntity.findById(it)
-                    ?: throw ValidationProblem(listOf(ValidationError("principal", "unknown_group")))
-            }
-        val existing =
-            SpaceGrantEntity
-                .list("spaceId = ?1 and principalType = ?2", id, type)
-                .firstOrNull { it.userId == userId && it.groupId == groupId }
-        val grant =
-            existing ?: SpaceGrantEntity().also {
-                it.spaceId = id
-                it.principalType = type
-                it.userId = userId
-                it.groupId = groupId
-                it.createdBy = caller.userId
-            }
-        grant.level = request.level
-        if (existing == null) grant.persist()
-        db.flush()
-        changes.publish(
-            EntityType.SPACE_GRANT,
-            grant.id,
-            if (existing ==
-                null
-            ) {
-                ChangeOperation.CREATED
-            } else {
-                ChangeOperation.UPDATED
-            },
-            id,
-            caller.userId,
-        )
-        return grant.toDto(user, group)
-    }
-
-    @Transactional
-    fun updateGrant(
-        id: UUID,
-        grantId: UUID,
-        request: UpdateGrantRequest,
-        caller: Caller,
-    ): SpaceGrantDto {
-        guards.space(id, caller, PermissionLevel.MANAGE)
-        val grant = SpaceGrantEntity.findById(grantId)?.takeIf { it.spaceId == id } ?: throw NotFoundProblem("grant.not_found")
-        grant.level = request.level
-        db.flush()
-        changes.publish(EntityType.SPACE_GRANT, grantId, ChangeOperation.UPDATED, id, caller.userId)
-        return grant.toDto(grant.userId?.let { AppUserEntity.findById(it) }, grant.groupId?.let { DirectoryGroupEntity.findById(it) })
-    }
-
-    @Transactional
-    fun deleteGrant(
-        id: UUID,
-        grantId: UUID,
-        caller: Caller,
-    ) {
-        guards.space(id, caller, PermissionLevel.MANAGE)
-        val grant = SpaceGrantEntity.findById(grantId)?.takeIf { it.spaceId == id } ?: throw NotFoundProblem("grant.not_found")
-        grant.delete()
-        db.flush()
-        changes.publish(EntityType.SPACE_GRANT, grantId, ChangeOperation.DELETED, id, caller.userId)
-    }
-
     private fun requireUniqueName(
         siblings: List<SpaceEntity>,
         name: String,
@@ -425,39 +209,4 @@ class SpaceService(
         actorId = actorId,
         data = PmsJson.encodeToJsonElement(SpaceDto.serializer(), space.toDto(null)),
     )
-
-    private fun <T> encodeDefault(key: nl.komenzie.pms.shared.settings.SettingKey<T>): JsonElement = key.encode(key.default)
 }
-
-fun SpaceEntity.toDto(myPermission: PermissionLevel?) =
-    SpaceDto(
-        id = id.toShared(),
-        parentId = parentId?.toShared(),
-        kind = kind,
-        name = name,
-        description = description,
-        color = color,
-        icon = icon,
-        position = position,
-        archivedAt = archivedAt?.toShared(),
-        version = version,
-        myPermission = myPermission,
-    )
-
-fun SpaceGrantEntity.toDto(
-    user: AppUserEntity?,
-    group: DirectoryGroupEntity?,
-) = SpaceGrantDto(
-    id = id.toShared(),
-    spaceId = spaceId.toShared(),
-    principal =
-        when (principalType) {
-            PrincipalType.USER -> Principal.User(userId!!.toShared())
-            PrincipalType.GROUP -> Principal.Group(groupId!!.toShared())
-            PrincipalType.ALL_USERS -> Principal.AllUsers
-        },
-    level = level,
-    createdAt = createdAt.toShared(),
-    user = user?.toDto(),
-    group = group?.toDto(),
-)

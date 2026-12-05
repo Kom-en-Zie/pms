@@ -3,7 +3,7 @@ package nl.komenzie.pms.live
 import io.quarkus.scheduler.Scheduled
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
-import nl.komenzie.pms.attachment.AttachmentService
+import nl.komenzie.pms.attachment.AttachmentTrashService
 import nl.komenzie.pms.user.UserSessionEntity
 import java.time.Duration
 import java.time.Instant
@@ -11,7 +11,7 @@ import java.time.Instant
 /** Removes data that is only useful for a while. */
 @ApplicationScoped
 class Housekeeping(
-    private val attachments: AttachmentService,
+    private val attachmentTrash: AttachmentTrashService,
 ) {
     @Scheduled(every = "1h", delayed = "1m")
     @Transactional
@@ -24,7 +24,7 @@ class Housekeeping(
             now.minus(CHANGE_EVENT_RETENTION),
         )
         // Deleted files can be restored for a while, then they go for good.
-        attachments.purgeDeletedBefore(now.minus(DELETED_ATTACHMENT_RETENTION))
+        attachmentTrash.purgeDeletedBefore(now.minus(DELETED_ATTACHMENT_RETENTION))
     }
 
     companion object {

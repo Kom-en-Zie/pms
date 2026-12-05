@@ -20,7 +20,7 @@ not public, though, and its brand assets (NS colours, logo, font and icons) belo
   `nl.komenzie.pms.app.designsystem`, built on Compose Foundation, that follows Tractie:
   - **Tokens:** Tractie's semantic colour roles (background, content, border, status colours)
     in light and dark, its Roboto type scale (larger on wide windows), the 4 dp spacing scale,
-    radii of 3, 6 and 12 dp, thin borders and soft shadows. See `Theme.kt`.
+    radii of 3, 6 and 12 dp, thin borders and soft shadows. See `designsystem/theme/`.
   - **Interaction:** a light tint on hover, a stronger one when pressed, and a focus ring for the
     keyboard. No ripples.
   - **Components:**
@@ -32,8 +32,9 @@ not public, though, and its brand assets (NS colours, logo, font and icons) belo
     - toasts, inline messages and a loader
     - a navigation bar: black, at the top on wide windows and at the bottom on phones
 - The brand on top is Kom en Zie's, not the NS's. Wherever Tractie uses its brand blue, PMS uses
-  black with the logo's gold-to-white gradient as the accent (`Accent.kt`). No NS colours, logo,
-  font or icons are used. The icons are Lucide (ISC licence), whose thin outlines match Tractie.
+  black with the logo's gold-to-white gradient as the accent (`designsystem/foundation/Accent.kt`).
+  No NS colours, logo, font or icons are used. The icons are Lucide (ISC licence), whose thin
+  outlines match Tractie.
 - Components keep the names and parameters of the Material components they replaced (`Text`,
   `Button`, `OutlinedTextField`, `DropdownMenu`, `AlertDialog`, …), so screens read the same. Use
   theme values through `PmsTheme.colors`, `PmsTheme.type` and `PmsTheme.shapes`.

@@ -24,7 +24,7 @@ import nl.komenzie.pms.shared.user.SessionDto
 import nl.komenzie.pms.shared.user.UpdateUserRequest
 import nl.komenzie.pms.shared.user.UserAccountDto
 import nl.komenzie.pms.shared.user.UserDto
-import nl.komenzie.pms.task.TaskService
+import nl.komenzie.pms.task.MyTasksService
 import java.util.UUID
 
 /** The logged-in user: profile, personal settings, devices and notifications. */
@@ -36,7 +36,7 @@ class MeResource(
     private val users: UserService,
     private val accounts: AccountService,
     private val notifications: NotificationService,
-    private val tasks: TaskService,
+    private val tasks: MyTasksService,
     private val currentUser: CurrentUser,
 ) {
     @GET

@@ -28,6 +28,7 @@ import java.util.UUID
 @Consumes(MediaType.APPLICATION_JSON)
 class PropertyResource(
     private val properties: PropertyService,
+    private val options: PropertyOptionService,
     private val currentUser: CurrentUser,
 ) {
     @GET
@@ -62,7 +63,7 @@ class PropertyResource(
     fun addOption(
         @PathParam("id") id: UUID,
         request: CreateOptionRequest,
-    ): Response = created(properties.addOption(id, request, currentUser.caller()))
+    ): Response = created(options.addOption(id, request, currentUser.caller()))
 
     @PATCH
     @Path("{id}/options/{optionId}")
@@ -70,7 +71,7 @@ class PropertyResource(
         @PathParam("id") id: UUID,
         @PathParam("optionId") optionId: UUID,
         request: UpdateOptionRequest,
-    ): PropertyDefinitionDto = properties.updateOption(id, optionId, request, currentUser.caller())
+    ): PropertyDefinitionDto = options.updateOption(id, optionId, request, currentUser.caller())
 
     @POST
     @Path("{id}/options/{optionId}/move")
@@ -78,7 +79,7 @@ class PropertyResource(
         @PathParam("id") id: UUID,
         @PathParam("optionId") optionId: UUID,
         request: MoveRequest,
-    ): PropertyDefinitionDto = properties.moveOption(id, optionId, request.placement, currentUser.caller())
+    ): PropertyDefinitionDto = options.moveOption(id, optionId, request.placement, currentUser.caller())
 
     /** Deletes the option and removes it from all tasks. Archive it to keep existing values. */
     @DELETE
@@ -86,5 +87,5 @@ class PropertyResource(
     fun deleteOption(
         @PathParam("id") id: UUID,
         @PathParam("optionId") optionId: UUID,
-    ): PropertyDefinitionDto = properties.deleteOption(id, optionId, currentUser.caller())
+    ): PropertyDefinitionDto = options.deleteOption(id, optionId, currentUser.caller())
 }
