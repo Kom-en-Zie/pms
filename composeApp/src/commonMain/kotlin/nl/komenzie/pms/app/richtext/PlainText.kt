@@ -16,4 +16,4 @@ fun AsciiDoc.plainText(source: String): String =
         }.replace(Regex("\\s+"), " ")
         .trim()
 
-private fun AsciiDoc.inline(text: String): String = inline(text, Color.Unspecified, Color.Unspecified) {}.text
+private fun AsciiDoc.inline(text: String): String = inline(text, Color.Unspecified, Color.Unspecified, onAttachment = {}).text

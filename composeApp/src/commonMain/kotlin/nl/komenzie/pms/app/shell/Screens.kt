@@ -34,6 +34,7 @@ import nl.komenzie.pms.app.mytasks.MyTasksScreen
 import nl.komenzie.pms.app.navigation.Direction
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.navigation.Tab
+import nl.komenzie.pms.app.people.PersonDialog
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.task_select_hint
 import nl.komenzie.pms.app.spaces.ListsScreen
@@ -86,11 +87,15 @@ internal fun Screens(onLogout: () -> Unit) {
     val nav = LocalGraph.current.navigator
     val expanded = isExpanded()
     val current = nav.current
-    val frame = frameOf(nav.tab, nav.stack, expanded)
+    // A profile opens as a modal over the screen below it, which stays as it is.
+    val person = current as? Route.Person
+    val below = nav.stack.dropLastWhile { it is Route.Person }.ifEmpty { listOf(nav.tab.root(nav.space)) }
+    val frame = frameOf(nav.tab, below, expanded)
     if (current is Route.TaskComments && frame.detail != null) {
         // Widened with the conversation open on top: the pane shows it now, so drop its screen.
         LaunchedEffect(current) { nav.back() }
     }
+    if (person != null) PersonDialog(person.id, onDismiss = nav::back)
 
     AnimatedContent(
         targetState = frame,
@@ -138,13 +143,24 @@ private fun RouteScreen(
 ) {
     when (route) {
         is Route.Home -> SpaceHomeScreen(route.space)
+
         is Route.Sections -> ListsScreen(route.space, TaskListKind.SECTION)
+
         is Route.Projects -> ListsScreen(route.space, TaskListKind.PROJECT)
+
         is Route.MyWork -> MyTasksScreen(route.space)
+
         is Route.ManageSpace -> ManageSpaceScreen(route.id)
+
         is Route.TaskList -> TaskListScreen(route.id, selectedTask = null)
+
         is Route.Task -> TaskScreen(route.id, inPane = false)
+
         is Route.TaskComments -> TaskConversationScreen(route.id)
+
+        // Shown as a modal over the screen below; see Screens.
+        is Route.Person -> Unit
+
         Route.Account -> AccountScreen(onLogout)
     }
 }

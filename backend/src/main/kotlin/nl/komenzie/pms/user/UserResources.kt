@@ -24,6 +24,7 @@ import nl.komenzie.pms.shared.user.SessionDto
 import nl.komenzie.pms.shared.user.UpdateUserRequest
 import nl.komenzie.pms.shared.user.UserAccountDto
 import nl.komenzie.pms.shared.user.UserDto
+import nl.komenzie.pms.shared.user.UserProfileDto
 import nl.komenzie.pms.task.MyTasksService
 import java.util.UUID
 
@@ -101,6 +102,7 @@ class MeResource(
 @Consumes(MediaType.APPLICATION_JSON)
 class UserResource(
     private val accounts: AccountService,
+    private val profiles: ProfileService,
     private val currentUser: CurrentUser,
 ) {
     /** Active users (profiles only), e.g. for assignee pickers. */
@@ -113,6 +115,13 @@ class UserResource(
     @GET
     @Path("accounts")
     fun accounts(): List<UserAccountDto> = accounts.accounts(currentUser.caller())
+
+    /** Someone's teams and the open tasks of theirs you can see: the card behind an @-mention. */
+    @GET
+    @Path("{id}")
+    fun profile(
+        @PathParam("id") id: UUID,
+    ): UserProfileDto = profiles.profile(id, currentUser.caller())
 
     /** Make someone an administrator, or (de)activate them. Administrators only. */
     @PATCH

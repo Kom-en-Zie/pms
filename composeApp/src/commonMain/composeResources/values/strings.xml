@@ -317,4 +317,14 @@
         <item>zaterdag</item>
         <item>zondag</item>
     </string-array>
+    <string name="person_open">Profiel openen</string>
+    <string name="person_you">jij</string>
+    <string name="person_inactive">Gedeactiveerd</string>
+    <string name="person_open_tasks_title">Open taken</string>
+    <plurals name="person_open_tasks">
+        <item quantity="one">%1$d open taak</item>
+        <item quantity="other">%1$d open taken</item>
+    </plurals>
+    <string name="person_no_open_tasks">Geen open taken</string>
+    <string name="person_no_visible_open_tasks">Geen open taken die je kunt zien.</string>
 </resources>

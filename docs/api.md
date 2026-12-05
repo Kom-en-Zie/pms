@@ -43,6 +43,7 @@ system administrator.
 | Method | Path | Who | What |
 |--------|------|-----|------|
 | GET | `/users?q=` | anyone | Active users (profiles only), e.g. for pickers |
+| GET | `/users/{id}` | anyone | Someone's profile: their teams and the open tasks of theirs you can see (the card behind an @-mention) |
 | GET | `/users/accounts` | admin | All users with email, admin flag, last login |
 | PATCH | `/users/{id}` | admin | `isAdmin`, `isActive` (deactivating logs the user out everywhere) |
 | GET | `/directory/groups?kind&q&includeArchived` | anyone | Groups to grant access to (Planning Center and custom) |

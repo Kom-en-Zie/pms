@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import nl.komenzie.pms.shared.attachment.AttachmentReferences
@@ -29,12 +30,19 @@ private val INLINE =
         ).joinToString("|"),
     )
 
-/** Inline formatting, links, files and @-mentions. */
+/** Marks an @-mention's text with the id of the person (see [MentionText][nl.komenzie.pms.app.richtext.mention.MentionText]). */
+internal const val MENTION_ANNOTATION = "mention"
+
+/**
+ * Inline formatting, links, files and @-mentions. With [onMention], a mention is a link to that
+ * person; every mention is marked with [MENTION_ANNOTATION].
+ */
 fun AsciiDoc.inline(
     text: String,
     linkColor: Color,
     mentionColor: Color,
     onAttachment: (Uuid) -> Unit,
+    onMention: ((Uuid) -> Unit)? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         val linkStyles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
@@ -74,8 +82,16 @@ fun AsciiDoc.inline(
                 g[3].isNotEmpty() -> {
                     val mentionStyle =
                         SpanStyle(color = mentionColor, fontWeight = FontWeight.SemiBold, background = mentionColor.copy(alpha = 0.10f))
-                    withStyle(mentionStyle) {
-                        append("@" + g[4].replace("\\]", "]"))
+                    val label = "@" + g[4].replace("\\]", "]")
+                    val id = Uuid.parse(g[3])
+                    withAnnotation(MENTION_ANNOTATION, id.toString()) {
+                        if (onMention == null) {
+                            withStyle(mentionStyle) { append(label) }
+                        } else {
+                            val styles =
+                                TextLinkStyles(mentionStyle, hoveredStyle = SpanStyle(background = mentionColor.copy(alpha = 0.18f)))
+                            withLink(LinkAnnotation.Clickable(MENTION_ANNOTATION, styles) { onMention(id) }) { append(label) }
+                        }
                     }
                 }
 

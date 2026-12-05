@@ -65,6 +65,11 @@ look like a phone.
 - Support **keyboard and mouse** on desktop: tab order, Enter to submit, Esc to close dialogs,
   hover states, and right-click where it is natural.
 - Never rely on gestures alone (swipe to delete) without a visible alternative.
+- Hover only adds a preview, never something you can't reach otherwise. Resting the mouse on an
+  @-mention shows that person's card attached to the name; a click (or a tap on touch screens)
+  opens their profile as a modal with a cross at the top right. Like every modal that shows
+  something, it also closes with Escape, a click outside and the back button: it has a route of its
+  own (`/mensen/<id>`) over the screen it was opened from.
 
 ## Visual design
 

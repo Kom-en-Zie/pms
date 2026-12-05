@@ -20,15 +20,16 @@ class MyTasksService(
     private val mapper: TaskMapper,
 ) {
     /**
-     * Tasks assigned to the caller in lists they can see: open ones first by due date, then the
-     * ones completed in the last week when [includeCompleted].
+     * Tasks assigned to [userId] (by default the caller) in lists the caller can see: open ones
+     * first by due date, then the ones completed in the last week when [includeCompleted].
      */
     @Transactional
     fun assignedTo(
         caller: Caller,
         includeCompleted: Boolean,
+        userId: UUID = caller.userId,
     ): List<MyTaskDto> {
-        val ids = TaskAssigneeEntity.list("id.userId", caller.userId).map { it.id.taskId!! }
+        val ids = TaskAssigneeEntity.list("id.userId", userId).map { it.id.taskId!! }
         if (ids.isEmpty()) return emptyList()
         val recent = Instant.now().minus(java.time.Duration.ofDays(7))
         val tasks =

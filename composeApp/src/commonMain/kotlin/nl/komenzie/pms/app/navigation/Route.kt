@@ -57,6 +57,16 @@ sealed interface Route {
         override val location = "/tasks/$id/reacties"
     }
 
+    /**
+     * Someone's profile: a modal over the screen it was opened from, with an entry in the browser's
+     * history so the back button closes it.
+     */
+    data class Person(
+        val id: Uuid,
+    ) : Route {
+        override val location = "/mensen/$id"
+    }
+
     data object Account : Route {
         override val location = "/account"
     }
@@ -84,6 +94,10 @@ sealed interface Route {
 
                 "tasks" -> {
                     id(1)?.let { if (parts.getOrNull(2) == "reacties") TaskComments(it) else Task(it) }
+                }
+
+                "mensen" -> {
+                    id(1)?.let(::Person)
                 }
 
                 // Older links.

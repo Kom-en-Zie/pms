@@ -13,9 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import nl.komenzie.pms.app.components.AttachmentImage
+import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.designsystem.foundation.Surface
 import nl.komenzie.pms.app.designsystem.foundation.Text
 import nl.komenzie.pms.app.designsystem.theme.PmsTheme
+import nl.komenzie.pms.app.navigation.Route
+import nl.komenzie.pms.app.richtext.mention.MentionText
 import nl.komenzie.pms.shared.attachment.AttachmentReferences
 import kotlin.uuid.Uuid
 
@@ -29,17 +32,20 @@ fun AsciiDocText(
     val blocks = remember(text) { AsciiDoc.parse(text) }
     val link = PmsTheme.colors.contentEmphasis
     val mention = PmsTheme.colors.contentEmphasis
+    val navigator = LocalGraph.current.navigator
+
+    fun inline(text: String) = AsciiDoc.inline(text, link, mention, onOpenAttachment, onMention = { navigator.push(Route.Person(it)) })
     SelectionContainer(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             for (block in blocks) {
                 when (block) {
                     is AsciiBlock.Paragraph -> {
-                        Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = PmsTheme.type.body)
+                        MentionText(inline(block.text), style = PmsTheme.type.body)
                     }
 
                     is AsciiBlock.Heading -> {
-                        Text(
-                            AsciiDoc.inline(block.text, link, mention, onOpenAttachment),
+                        MentionText(
+                            inline(block.text),
                             style = if (block.level <= 2) PmsTheme.type.subheading else PmsTheme.type.label,
                         )
                     }
@@ -51,7 +57,7 @@ fun AsciiDocText(
                                 modifier = Modifier.padding(end = 8.dp),
                                 color = PmsTheme.colors.contentSubtle,
                             )
-                            Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = PmsTheme.type.body)
+                            MentionText(inline(block.text), style = PmsTheme.type.body)
                         }
                     }
 
