@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +80,7 @@ import nl.komenzie.pms.app.designsystem.PmsTopBar
 import nl.komenzie.pms.app.designsystem.ReadableWidth
 import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Space
 import nl.komenzie.pms.app.designsystem.Surface
 import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.TextButton
@@ -200,7 +202,7 @@ fun TaskScreen(
         LoadContent(load, model.task::refresh, Modifier.padding(padding)) { current ->
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
                 item(key = "title") { TitleField(current.title, canEdit, model::rename) }
@@ -241,8 +243,10 @@ private fun TitleField(
         onValueChange = { text = it.replace("\n", "") },
         enabled = canEdit,
         textStyle = PmsTheme.type.title,
+        // Shifted left by the field's own padding, so the text lines up with the content below.
         modifier =
             Modifier
+                .offset(x = -Space.S)
                 .widthIn(max = ReadableWidth)
                 .fillMaxWidth()
                 .onFocusChanged {
