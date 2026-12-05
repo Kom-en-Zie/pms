@@ -11,9 +11,41 @@ interface Platform {
     /** Leaves the app for a full-page navigation (used to start the Planning Center login). */
     fun navigateTo(url: String)
 
+    /** Opens a URL next to the app (a new browser tab), e.g. to view a file. */
+    fun openInNewTab(url: String)
+
     /** A parameter of the URL the app was opened with (e.g. `login_error`), if any. */
     fun startParameter(name: String): String?
 
     /** Removes start parameters once handled, so a reload doesn't show them again. */
     fun clearStartParameters()
+
+    /** Lets the user choose files to upload. Empty when they cancel. */
+    suspend fun pickFiles(): List<PickedFile>
+
+    /** The platform's own back/forward history (the browser's), if it has one. */
+    val history: AppHistory?
+}
+
+class PickedFile(
+    val name: String,
+    val contentType: String,
+    val bytes: ByteArray,
+)
+
+/**
+ * Keeps in-app navigation in step with the platform's history, so the browser's back button and
+ * links like `#/tasks/<id>` work. Locations are app paths such as `/tasks/<id>`.
+ */
+interface AppHistory {
+    val currentLocation: String
+
+    fun push(location: String)
+
+    fun replace(location: String)
+
+    fun back()
+
+    /** Called when the user goes back or forward with the platform's controls. */
+    fun onLocationChanged(listener: (String) -> Unit)
 }

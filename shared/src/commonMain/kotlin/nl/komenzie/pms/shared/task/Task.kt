@@ -8,6 +8,7 @@ import nl.komenzie.pms.shared.api.Placement
 import nl.komenzie.pms.shared.property.PropertyValue
 import nl.komenzie.pms.shared.validation.ValidationError
 import nl.komenzie.pms.shared.validation.Validators
+import nl.komenzie.pms.shared.workflow.StageDto
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -149,3 +150,15 @@ object TaskValidation {
             if (startDate != null && dueDate != null && dueDate < startDate) add(ValidationError("dueDate", "before_start"))
         }
 }
+
+/** A task assigned to the caller, with where it lives (`GET /me/tasks`). */
+@Serializable
+data class MyTaskDto(
+    val task: TaskDto,
+    val listName: String,
+    val spaceId: Uuid,
+    val spaceName: String,
+    val stage: StageDto,
+    /** All stages of the list's workflow, so the task can be moved without another request. */
+    val stages: List<StageDto> = emptyList(),
+)

@@ -16,11 +16,46 @@
     <string name="error_server_unreachable">De server is niet bereikbaar. Controleer je verbinding.</string>
     <string name="action_retry">Opnieuw proberen</string>
     <string name="action_logout">Uitloggen</string>
+    <string name="action_cancel">Annuleren</string>
+    <string name="action_save">Opslaan</string>
+    <string name="action_create">Maken</string>
+    <string name="action_add">Toevoegen</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="action_edit">Bewerken</string>
+    <string name="action_back">Terug</string>
+    <string name="action_more">Meer</string>
+    <string name="action_undo">Ongedaan maken</string>
+    <string name="action_open">Openen</string>
+    <string name="action_restore">Terugzetten</string>
+    <string name="action_archive">Archiveren</string>
+    <string name="action_unarchive">Uit archief halen</string>
+    <string name="action_rename">Naam wijzigen</string>
+    <string name="action_remove">Weghalen</string>
+    <string name="action_move_up">Omhoog</string>
+    <string name="action_move_down">Omlaag</string>
+    <string name="name">Naam</string>
+    <string name="description">Omschrijving</string>
+    <string name="none">Geen</string>
+    <string name="unknown_user">Onbekende gebruiker</string>
+    <string name="archived">Gearchiveerd</string>
 
-    <!-- Home -->
-    <string name="home_logged_in_as">Ingelogd als %1$s</string>
-    <string name="home_spaces">Spaces</string>
-    <string name="home_no_spaces">Je hebt nog geen toegang tot een space. Vraag je teamleider om toegang.</string>
+    <!-- Errors (snackbar) -->
+    <string name="error_stale">Iemand anders heeft dit net gewijzigd. Het scherm is bijgewerkt; probeer het opnieuw.</string>
+    <string name="error_in_use">Dit is nog in gebruik en kan daarom niet weg.</string>
+    <string name="error_forbidden">Daar heb je geen rechten voor.</string>
+    <string name="error_not_found">Dit bestaat niet (meer), of je hebt er geen toegang toe.</string>
+    <string name="error_too_large">Dit bestand is te groot (maximaal 50 MB).</string>
+    <string name="error_invalid">Controleer wat je hebt ingevuld.</string>
+    <string name="error_generic">Er ging iets mis. Probeer het opnieuw.</string>
+    <string name="error_network">Geen verbinding met de server. Probeer het opnieuw.</string>
+
+    <!-- Navigation -->
+    <string name="nav_work">Werk</string>
+    <string name="nav_my_tasks">Mijn taken</string>
+    <string name="nav_notifications">Meldingen</string>
+    <string name="nav_account">Account</string>
+
+    <!-- Live connection -->
     <string name="live_connected">Live</string>
     <string name="live_connecting">Verbinden…</string>
     <string name="live_disconnected">Offline</string>
@@ -30,4 +65,223 @@
     <string name="permission_comment">Reageren</string>
     <string name="permission_edit">Bewerken</string>
     <string name="permission_manage">Beheren</string>
+
+    <!-- Spaces -->
+    <string name="spaces_title">Spaces</string>
+    <string name="home_no_spaces">Je hebt nog geen toegang tot een space. Vraag je teamleider om toegang.</string>
+    <string name="space_new">Nieuwe space</string>
+    <string name="space_new_sub">Nieuwe sub-space</string>
+    <string name="space_subspaces">Sub-spaces</string>
+    <string name="space_sections">Secties</string>
+    <string name="space_projects">Projecten</string>
+    <string name="space_closed_projects">Afgeronde projecten</string>
+    <string name="space_no_lists">Nog geen secties of projecten.</string>
+    <string name="space_manage">Beheren</string>
+    <string name="list_new">Nieuwe lijst</string>
+    <string name="list_kind_section">Sectie</string>
+    <string name="list_kind_project">Project</string>
+    <string name="list_kind_section_hint">Blijvend, zonder einddatum (bijv. Reparaties)</string>
+    <string name="list_kind_project_hint">Werk dat afloopt (bijv. Kerst 2026)</string>
+    <string name="list_start">Start</string>
+    <string name="list_end">Einde</string>
+    <string name="list_template">Sjabloon</string>
+    <string name="list_from_template">Op basis van sjabloon</string>
+    <string name="list_is_template">Als sjabloon bewaren</string>
+
+    <!-- List -->
+    <string name="list_view_list">Lijst</string>
+    <string name="list_view_board">Bord</string>
+    <string name="list_show_completed">Afgeronde taken tonen</string>
+    <string name="list_hide_completed">Afgeronde taken verbergen</string>
+    <string name="task_quick_add">Nieuwe taak… (Enter om toe te voegen)</string>
+    <string name="list_empty">Nog geen taken. Typ hierboven een titel en druk op Enter.</string>
+    <string name="list_completed_count">%1$d afgerond</string>
+    <string name="list_status_ACTIVE">Actief</string>
+    <string name="list_status_ON_HOLD">Gepauzeerd</string>
+    <string name="list_status_COMPLETED">Afgerond</string>
+    <string name="list_status_CANCELLED">Geannuleerd</string>
+    <string name="list_set_status">Status: %1$s</string>
+    <string name="list_archive">Lijst archiveren</string>
+    <string name="list_delete">Lijst verwijderen</string>
+    <string name="list_delete_confirm">De lijst en al haar taken worden verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="list_no_tasks_in_stage">Leeg</string>
+
+    <!-- Task -->
+    <string name="task_title">Titel</string>
+    <string name="task_stage">Fase</string>
+    <string name="task_priority">Prioriteit</string>
+    <string name="priority_URGENT">Urgent</string>
+    <string name="priority_HIGH">Hoog</string>
+    <string name="priority_NORMAL">Normaal</string>
+    <string name="priority_LOW">Laag</string>
+    <string name="priority_none">Geen prioriteit</string>
+    <string name="task_due">Deadline</string>
+    <string name="task_no_due">Geen deadline</string>
+    <string name="task_clear_date">Datum wissen</string>
+    <string name="task_assignees">Toegewezen aan</string>
+    <string name="task_assign">Toewijzen</string>
+    <string name="task_description">Omschrijving</string>
+    <string name="task_description_empty">Nog geen omschrijving. Tik om er een toe te voegen.</string>
+    <string name="task_description_hint">AsciiDoc: *vet*, _schuin_, `code`, * lijstje, link:https://…[tekst]</string>
+    <string name="task_properties">Eigenschappen</string>
+    <string name="task_subtasks">Subtaken</string>
+    <string name="task_subtask_add">Subtaak toevoegen… (Enter)</string>
+    <string name="task_attachments">Bijlagen</string>
+    <string name="task_attachments_empty">Nog geen bijlagen.</string>
+    <string name="task_upload">Bestand toevoegen</string>
+    <string name="task_comments">Reacties</string>
+    <string name="task_comments_empty">Nog geen reacties.</string>
+    <string name="task_comment_hint">Schrijf een reactie… (@ om iemand te noemen, Ctrl+Enter om te plaatsen)</string>
+    <string name="task_comment_send">Plaatsen</string>
+    <string name="task_comment_edited">bewerkt</string>
+    <string name="task_comment_deleted">Reactie verwijderd</string>
+    <string name="task_comment_reply">Reageren</string>
+    <string name="task_activity">Geschiedenis</string>
+    <string name="task_watch">Volgen</string>
+    <string name="task_unwatch">Niet meer volgen</string>
+    <string name="task_archive">Taak archiveren</string>
+    <string name="task_delete">Taak verwijderen</string>
+    <string name="task_delete_confirm">De taak en haar subtaken worden verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="task_number">#%1$d</string>
+    <string name="task_relations">Gekoppelde taken</string>
+    <string name="task_relation_add">Koppel aan taaknummer</string>
+    <string name="relation_BLOCKS">Blokkeert</string>
+    <string name="relation_RELATES_TO">Hangt samen met</string>
+    <string name="relation_DUPLICATES">Dubbel van</string>
+    <string name="task_links">Links</string>
+    <string name="task_link_add">Link toevoegen (https://…)</string>
+    <string name="task_select_hint">Kies een taak om de details te zien.</string>
+    <string name="task_open_list">In lijst openen</string>
+    <string name="usage_UPLOAD">Geüpload</string>
+    <string name="usage_DESCRIPTION">In omschrijving</string>
+    <string name="usage_COMMENT">In reactie</string>
+    <string name="usage_PROPERTY">In eigenschap</string>
+    <string name="attachment_deleted">Bestand verwijderd</string>
+    <string name="attachment_delete_permanently">Definitief verwijderen</string>
+    <string name="attachment_delete_permanently_title">Definitief verwijderen?</string>
+    <string name="attachment_delete_permanently_confirm">Dit bestand wordt meteen en voorgoed verwijderd, overal waar het gebruikt wordt. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="attachment_missing">Bestand niet beschikbaar</string>
+    <string name="property_empty">Leeg</string>
+    <string name="property_choose">Kiezen…</string>
+    <string name="property_add_file">Bestand kiezen</string>
+    <string name="activity_task_created">%1$s heeft de taak gemaakt</string>
+    <string name="activity_stage_changed">%1$s zette de fase op %2$s</string>
+    <string name="activity_moved">%1$s heeft de taak verplaatst</string>
+    <string name="activity_assignee_added">%1$s heeft %2$s toegewezen</string>
+    <string name="activity_assignee_removed">%1$s heeft %2$s niet meer toegewezen</string>
+    <string name="activity_property_changed">%1$s heeft een eigenschap gewijzigd</string>
+    <string name="activity_other">%1$s: %2$s</string>
+
+    <!-- My tasks -->
+    <string name="my_tasks_empty">Niets op je bord. Lekker bezig!</string>
+    <string name="group_overdue">Te laat</string>
+    <string name="group_today">Vandaag</string>
+    <string name="group_week">Komende 7 dagen</string>
+    <string name="group_later">Later</string>
+    <string name="group_no_date">Zonder deadline</string>
+    <string name="group_completed">Onlangs afgerond</string>
+
+    <!-- Notifications -->
+    <string name="notifications_empty">Geen meldingen. Je bent helemaal bij!</string>
+    <string name="notifications_mark_all">Alles gelezen</string>
+    <string name="notif_task_assigned">%1$s heeft je toegewezen aan %2$s</string>
+    <string name="notif_task_stage_changed">%1$s zette %2$s op %3$s</string>
+    <string name="notif_comment_added">%1$s reageerde op %2$s</string>
+    <string name="notif_comment_mentioned">%1$s noemde je bij %2$s</string>
+    <string name="notif_other">%1$s: %2$s</string>
+
+    <!-- Account -->
+    <string name="account_admin">Beheerder</string>
+    <string name="account_notifications">Meldingen ontvangen</string>
+    <string name="notif_pref_task_assigned">Als ik word toegewezen</string>
+    <string name="notif_pref_task_stage_changed">Als een taak die ik volg van fase verandert</string>
+    <string name="notif_pref_comment_added">Als iemand reageert op een taak die ik volg</string>
+    <string name="notif_pref_comment_mentioned">Als iemand mij noemt</string>
+    <string name="account_devices">Ingelogde apparaten</string>
+    <string name="account_this_device">Dit apparaat</string>
+    <string name="account_last_seen">Laatst actief %1$s</string>
+    <string name="account_users">Gebruikers</string>
+    <string name="account_user_admin">Beheerder</string>
+    <string name="account_user_active">Actief</string>
+
+    <!-- Manage a space -->
+    <string name="manage_title">%1$s beheren</string>
+    <string name="manage_general">Algemeen</string>
+    <string name="manage_access">Toegang</string>
+    <string name="manage_workflows">Workflows</string>
+    <string name="manage_properties">Eigenschappen</string>
+    <string name="manage_settings">Instellingen</string>
+    <string name="manage_files">Verwijderde bestanden</string>
+    <string name="manage_archive_space">Space archiveren</string>
+    <string name="manage_delete_space">Space verwijderen</string>
+    <string name="manage_delete_space_confirm">Alleen een lege space kan worden verwijderd. Doorgaan?</string>
+    <string name="grant_add">Toegang geven</string>
+    <string name="grant_inherited">Overgenomen van een bovenliggende space</string>
+    <string name="grant_everyone">Iedereen die kan inloggen</string>
+    <string name="grant_pick">Persoon of groep zoeken…</string>
+    <string name="workflow_new">Nieuwe workflow</string>
+    <string name="workflow_inherited">Overgenomen</string>
+    <string name="workflow_stages">Fasen</string>
+    <string name="stage_new">Fase toevoegen</string>
+    <string name="stage_delete_move_to">Taken in deze fase verplaatsen naar</string>
+    <string name="category_NOT_STARTED">Nog niet begonnen</string>
+    <string name="category_IN_PROGRESS">Bezig</string>
+    <string name="category_DONE">Klaar</string>
+    <string name="category_CANCELLED">Geannuleerd</string>
+    <string name="property_new">Nieuwe eigenschap</string>
+    <string name="property_type">Soort</string>
+    <string name="property_all_lists">Op alle lijsten tonen</string>
+    <string name="property_options">Keuzes (één per regel)</string>
+    <string name="property_option_add">Keuze toevoegen</string>
+    <string name="type_TEXT">Tekst</string>
+    <string name="type_RICH_TEXT">Opgemaakte tekst</string>
+    <string name="type_NUMBER">Getal</string>
+    <string name="type_CHECKBOX">Vinkje</string>
+    <string name="type_DATE">Datum</string>
+    <string name="type_DATE_TIME">Datum en tijd</string>
+    <string name="type_SELECT">Keuzelijst</string>
+    <string name="type_MULTI_SELECT">Meerkeuze</string>
+    <string name="type_USERS">Personen</string>
+    <string name="type_URL">Link</string>
+    <string name="type_EMAIL">E-mail</string>
+    <string name="type_PHONE">Telefoon</string>
+    <string name="type_ATTACHMENTS">Bestanden</string>
+    <string name="setting_default_workflow">Standaardworkflow voor nieuwe lijsten</string>
+    <string name="setting_week_start">Week begint op</string>
+    <string name="setting_inherited">Overgenomen</string>
+    <string name="setting_reset">Overnemen van bovenliggende space</string>
+    <string name="files_empty">Geen verwijderde bestanden.</string>
+    <string name="files_purge_after">Wordt op %1$s definitief verwijderd</string>
+    <string name="files_deleted_by">Verwijderd door %1$s</string>
+
+    <!-- Dates and times -->
+    <string name="time_now">zojuist</string>
+    <string name="time_minutes">%1$d min geleden</string>
+    <string name="time_hours">%1$d uur geleden</string>
+    <string name="time_yesterday">gisteren</string>
+    <string name="date_today">vandaag</string>
+    <string name="date_tomorrow">morgen</string>
+    <string-array name="months_short">
+        <item>jan</item>
+        <item>feb</item>
+        <item>mrt</item>
+        <item>apr</item>
+        <item>mei</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>aug</item>
+        <item>sep</item>
+        <item>okt</item>
+        <item>nov</item>
+        <item>dec</item>
+    </string-array>
+    <string-array name="days">
+        <item>maandag</item>
+        <item>dinsdag</item>
+        <item>woensdag</item>
+        <item>donderdag</item>
+        <item>vrijdag</item>
+        <item>zaterdag</item>
+        <item>zondag</item>
+    </string-array>
 </resources>

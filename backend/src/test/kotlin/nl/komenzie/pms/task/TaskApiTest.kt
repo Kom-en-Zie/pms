@@ -251,6 +251,36 @@ class TaskApiTest {
     }
 
     @Test
+    fun `my tasks lists what is assigned to me, open ones first`() {
+        val space = newSpace(admin)
+        val user = regularUser("Test Takenlijst")
+        grant(admin, space, """{"type":"USER","userId":"${user.id}"}""", "EDIT")
+        val list = newList(admin, space)
+        val later = newTask(admin, list, "Later", ""","dueDate":"2027-01-10","assigneeIds":["${user.id}"]""")
+        val soon = newTask(admin, list, "Eerst", ""","dueDate":"2026-12-10","assigneeIds":["${user.id}"]""")
+        newTask(admin, list, "Niet van mij")
+        api(user.token)
+            .body("""{"stageId":"${stages(list)["Klaar"]}"}""")
+            .put(url(ApiPaths.taskStage(later)))
+            .then()
+            .statusCode(200)
+
+        api(
+            user.token,
+        ).get(
+            url(ApiPaths.MY_TASKS),
+        ).then()
+            .statusCode(200)
+            .body("task.title", equalTo(listOf("Eerst")))
+            .body("[0].stage.name", equalTo("Te doen"))
+        api(user.token)
+            .get(url(ApiPaths.MY_TASKS) + "?includeCompleted=true")
+            .then()
+            .body("task.id", equalTo(listOf(soon.toString(), later.toString())))
+            .body("[0].listName", notNullValue())
+    }
+
+    @Test
     fun `relations, lookup by number, archive and delete`() {
         val list = newList(admin, newSpace(admin))
         val a = newTask(admin, list)

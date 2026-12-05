@@ -18,11 +18,13 @@ import nl.komenzie.pms.common.security.CurrentUser
 import nl.komenzie.pms.notification.NotificationService
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.notification.NotificationDto
+import nl.komenzie.pms.shared.task.MyTaskDto
 import nl.komenzie.pms.shared.user.MeDto
 import nl.komenzie.pms.shared.user.SessionDto
 import nl.komenzie.pms.shared.user.UpdateUserRequest
 import nl.komenzie.pms.shared.user.UserAccountDto
 import nl.komenzie.pms.shared.user.UserDto
+import nl.komenzie.pms.task.TaskService
 import java.util.UUID
 
 /** The logged-in user: profile, personal settings, devices and notifications. */
@@ -34,6 +36,7 @@ class MeResource(
     private val users: UserService,
     private val accounts: AccountService,
     private val notifications: NotificationService,
+    private val tasks: TaskService,
     private val currentUser: CurrentUser,
 ) {
     @GET
@@ -66,6 +69,13 @@ class MeResource(
     fun revokeSession(
         @PathParam("id") id: UUID,
     ) = accounts.revokeSession(currentUser.session, id)
+
+    /** Tasks assigned to you, in spaces you can see. */
+    @GET
+    @Path("tasks")
+    fun tasks(
+        @QueryParam("includeCompleted") @DefaultValue("false") includeCompleted: Boolean,
+    ): List<MyTaskDto> = tasks.assignedTo(currentUser.caller(), includeCompleted)
 
     @GET
     @Path("notifications")

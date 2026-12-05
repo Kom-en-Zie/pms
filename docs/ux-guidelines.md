@@ -57,6 +57,18 @@ like a phone.
 - Never use colour as the only signal. Pair it with an icon or text (e.g. status chips).
 - Use the Material type scale. Don't set custom font sizes in screens.
 
+## Motion
+
+Animations confirm what happened; they never make anyone wait.
+
+- Durations: 120 ms (`Motion.FAST`) for fades and colour changes, 180 ms (`Motion.NORMAL`) for
+  screen transitions, at most 220 ms. Everything stays interactive while it animates.
+- Lists animate items in, out and into their new place (`Modifier.animateItem` with the
+  `Motion` specs). Screens slide in a short distance and fade.
+- Changes show immediately (optimistic updates); the server catches up.
+- Repetitive work should not need the mouse: quick-add fields keep focus after Enter, Escape
+  cancels inline edits, Ctrl/Cmd+Enter posts comments and saves descriptions.
+
 ## Accessibility
 
 - Every icon-only button has a `contentDescription`.

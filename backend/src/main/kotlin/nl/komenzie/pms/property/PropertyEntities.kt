@@ -55,6 +55,7 @@ class PropertyDefinitionEntity : AuditedEntity() {
             appliesToAllLists = appliesToAllLists,
             options = options.filter { it.archivedAt == null }.sortedBy { it.position }.map { it.toDto() },
             position = position,
+            archivedAt = archivedAt?.toShared(),
             version = version,
         )
 }

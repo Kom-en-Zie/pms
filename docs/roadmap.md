@@ -25,9 +25,11 @@
   file upload/download with storage, activity, notifications, saved views, external links, users
   and groups
 - ✅ @-mentions in comments, stage-change notifications (mutable per type), restoring deleted files
-- Design system and app shell: adaptive navigation (`NavigationSuiteScaffold`), routing,
-  error/loading patterns
-- Screens per feature, AsciiDoc rendering in the client
+- ✅ Web app: adaptive shell (bottom bar / rail, list and task side by side on wide screens),
+  navigation synced with the browser (back button, `#/tasks/<id>` links), spaces, lists (list and
+  board), quick add, task details, comments with @-mentions, files with undo, my tasks,
+  notifications, account, space management, AsciiDoc rendering, light and dark theme
+- Next: drag and drop on the board, search, offline queue, Android and iOS
 
 ## Phase 2: Production with Planning Center
 

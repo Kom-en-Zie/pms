@@ -65,14 +65,27 @@ backend     nl.komenzie.pms.<feature>            e.g. nl.komenzie.pms.equipment
               └── <Feature>Mapper.kt             entity ⇄ shared DTO
             nl.komenzie.pms.common               cross-cutting: error mapping, security, config
 
-composeApp  nl.komenzie.pms.app                  App(), navigation graph, DI wiring
-            nl.komenzie.pms.app.designsystem     theme, colours, typography, reusable components
-            nl.komenzie.pms.app.data             ApiClient (Ktor), shared HTTP setup
-            nl.komenzie.pms.app.<feature>        <Feature>Screen.kt, <Feature>ViewModel.kt, <Feature>Repository.kt
+composeApp  nl.komenzie.pms.app                  App(): theme, session, logged-in AppGraph
+            nl.komenzie.pms.app.shell            AppShell (adaptive navigation, transitions, snackbars), rememberModel
+            nl.komenzie.pms.app.navigation       Route, Navigator (back stack per tab, synced with browser history)
+            nl.komenzie.pms.app.data             ApiClient (Ktor), LiveUpdates, AppGraph, Resource (cached, refreshable data)
+            nl.komenzie.pms.app.designsystem     theme, motion, icons, components, pickers
+            nl.komenzie.pms.app.richtext         AsciiDoc renderer, @-mention text field
+            nl.komenzie.pms.app.<feature>        <Feature>Screen.kt with its model (spaces, lists, tasks, mytasks, ...)
 ```
 
 The domain packages (`space`, `workflow`, `property`, `list`, `task`, `comment`, `attachment`, ...)
 are described in the [domain model](domain-model.md).
+
+### Client data flow
+
+- Each screen has a small model created with `rememberModel(keys)`: it gets its own coroutine
+  scope, cancelled when the screen leaves the composition.
+- Server data is held in `Resource`s. A resource starts with the last cached value (so returning
+  to a screen shows data at once), refreshes in the background, and refreshes again when a
+  relevant live change arrives (`AppGraph.changes(...)`).
+- Quick actions (add task, tick off, change stage, assign) update the resource first and call the
+  API after; a failure rolls back and shows a snackbar (`AppGraph.attempt`).
 
 ## Runtime topology
 

@@ -54,6 +54,9 @@ object ApiPaths {
     const val MY_SESSIONS = "$ME/sessions"
     const val MY_NOTIFICATIONS = "$ME/notifications"
 
+    /** GET: tasks assigned to you, in spaces you can see. */
+    const val MY_TASKS = "$ME/tasks"
+
     fun mySetting(key: String) = "$MY_SETTINGS/$key"
 
     fun mySession(id: Uuid) = "$MY_SESSIONS/$id"

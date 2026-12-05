@@ -57,6 +57,8 @@ data class PropertyDefinitionDto(
     val appliesToAllLists: Boolean,
     val options: List<PropertyOptionDto> = emptyList(),
     val position: Double,
+    /** Set when archived: hidden from lists, values kept. */
+    val archivedAt: kotlin.time.Instant? = null,
     val version: Long = 0,
 )
 

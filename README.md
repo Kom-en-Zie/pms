@@ -5,10 +5,10 @@
 PMS is the project management system for the technical teams of **Kom en Zie**, mainly the
 media team.
 
-> **Status: backend complete for the first version, screens next.** The [domain model](docs/domain-model.md),
-> the full [REST API](docs/api.md), login (Planning Center plus a development login) and live
-> updates over WebSockets are in place. The web app has a login screen and a live space list.
-> See the [roadmap](docs/roadmap.md).
+> **Status: first complete version.** The [domain model](docs/domain-model.md), the
+> [REST API](docs/api.md), login (Planning Center plus a development login), live updates over
+> WebSockets and the web app (spaces, sections and projects, tasks, comments with @-mentions,
+> files, notifications, space management) are in place. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 

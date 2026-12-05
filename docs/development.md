@@ -36,7 +36,8 @@ Run the backend and the web app in two terminals:
 ./gradlew :composeApp:wasmJsBrowserDevelopmentRun --continuous
 ```
 
-Open <http://localhost:8081> and click **"Inloggen als developer-admin"**. Uploaded files go to
+Open <http://localhost:8081> and click **"Inloggen als developer-admin"**. Tip: restart
+`quarkusDev` after changing `:shared`; dev mode can't reload a rebuilt dependency jar. Uploaded files go to
 `backend/build/pms-attachments` in dev mode. The development login
 only exists in dev and test mode (see [authentication](authentication.md#development-login)).
 Changes appear live in every open tab or device through the WebSocket at `/api/live`.
