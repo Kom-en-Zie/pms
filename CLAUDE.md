@@ -38,8 +38,9 @@ docker compose up --build                           # full stack on :8080 (needs
 - REST endpoints live under `/api`. JSON uses kotlinx.serialization. Errors use RFC 9457 problem details.
 - UI: mobile first and simple (docs/ux-guidelines.md). Use window size classes, not platform checks.
   Strings go in `composeResources`, Dutch by default.
-- Endpoints use `@Authenticated`/`@RolesAllowed`, `CurrentUser` and `AccessService` for space
-  permissions (docs/authentication.md). Never read the user from headers or parameters.
+- Endpoints use `@Authenticated`/`@RolesAllowed`; services take `CurrentUser.caller()` and check
+  space permissions with `Guards` (docs/authentication.md). Never read the user from headers or
+  parameters. One resource class per URL prefix; conventions in docs/api.md.
 - Data model: docs/domain-model.md. Every write that changes visible data calls
   `ChangePublisher.publish` in the same transaction (live updates). Every change to a task
   description, comment or property value calls `TaskAttachmentIndexer.reindex`.

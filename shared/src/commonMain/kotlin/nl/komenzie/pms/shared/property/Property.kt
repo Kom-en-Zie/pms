@@ -5,7 +5,13 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import nl.komenzie.pms.shared.api.Patch
+import nl.komenzie.pms.shared.api.Placement
 import nl.komenzie.pms.shared.attachment.AttachmentReferences
+import nl.komenzie.pms.shared.validation.ValidationError
+import nl.komenzie.pms.shared.validation.Validators
 import kotlin.uuid.Uuid
 
 @Serializable
@@ -65,7 +71,8 @@ data class ListPropertyDto(
     val position: Double? = null,
 )
 
-/** A property as it is shown on a particular list. */
+/** A property as it is shown on a particular list (`GET /lists/{id}/properties`). */
+@Serializable
 data class EffectiveProperty(
     val definition: PropertyDefinitionDto,
     val required: Boolean,
@@ -211,5 +218,163 @@ sealed interface PropertyValue {
         override val propertyType get() = PropertyType.ATTACHMENTS
 
         override fun referencedAttachmentIds() = attachmentIds.toSet()
+    }
+}
+
+@Serializable
+data class OptionInput(
+    val label: String,
+    val color: String? = null,
+)
+
+/** POST /spaces/{id}/properties. Requires MANAGE on the space. */
+@Serializable
+data class CreatePropertyRequest(
+    val name: String,
+    val description: String = "",
+    val type: PropertyType,
+    val config: JsonObject = JsonObject(emptyMap()),
+    val appliesToAllLists: Boolean = false,
+    /** For SELECT and MULTI_SELECT. */
+    val options: List<OptionInput> = emptyList(),
+) {
+    fun validate(): List<ValidationError> =
+        Validators.requiredText("name", name, Validators.NAME_MAX_LENGTH) +
+            Validators.optionalText("description", description, Validators.DESCRIPTION_MAX_LENGTH) +
+            options.flatMapIndexed { i, option ->
+                Validators.requiredText("options[$i].label", option.label, 100) + Validators.color("options[$i].color", option.color)
+            } +
+            if (options.isNotEmpty() && type != PropertyType.SELECT && type != PropertyType.MULTI_SELECT) {
+                listOf(ValidationError("options", "options_not_allowed"))
+            } else {
+                emptyList()
+            }
+}
+
+/** PATCH /properties/{id}. The type can't change. */
+@Serializable
+data class UpdatePropertyRequest(
+    val name: String? = null,
+    val description: String? = null,
+    val config: JsonObject? = null,
+    val appliesToAllLists: Boolean? = null,
+    val archived: Boolean? = null,
+    val expectedVersion: Long? = null,
+) {
+    fun validate(): List<ValidationError> =
+        (name?.let { Validators.requiredText("name", it, Validators.NAME_MAX_LENGTH) } ?: emptyList()) +
+            Validators.optionalText("description", description, Validators.DESCRIPTION_MAX_LENGTH)
+}
+
+/** POST /properties/{id}/options. */
+@Serializable
+data class CreateOptionRequest(
+    val label: String,
+    val color: String? = null,
+    val placement: Placement = Placement.End,
+) {
+    fun validate(): List<ValidationError> = Validators.requiredText("label", label, 100) + Validators.color("color", color)
+}
+
+/** PATCH /properties/{id}/options/{optionId}. */
+@Serializable
+data class UpdateOptionRequest(
+    val label: String? = null,
+    val color: Patch<String?>? = null,
+    val archived: Boolean? = null,
+) {
+    fun validate(): List<ValidationError> =
+        (label?.let { Validators.requiredText("label", it, 100) } ?: emptyList()) + Validators.color("color", color?.value)
+}
+
+/** PUT /lists/{id}/properties/{propertyId}: how this list uses the property. */
+@Serializable
+data class UpdateListPropertyRequest(
+    val enabled: Boolean = true,
+    val required: Boolean = false,
+    val position: Double? = null,
+)
+
+/**
+ * Checks a value against its definition. The backend also checks that referenced users and
+ * attachments exist.
+ */
+object PropertyValueValidation {
+    const val TEXT_MAX_LENGTH = 10_000
+    private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+    private val PHONE = Regex("^[0-9+() .-]{3,50}$")
+
+    fun validate(
+        definition: PropertyDefinitionDto,
+        value: PropertyValue,
+        field: String = "value",
+    ): List<ValidationError> {
+        if (value.propertyType != definition.type) return listOf(ValidationError(field, "type_mismatch"))
+        val options = definition.options.mapTo(HashSet()) { it.id }
+        val maxItems = (definition.config["maxItems"] as? JsonPrimitive)?.intOrNull
+
+        fun error(code: String) = listOf(ValidationError(field, code))
+
+        fun tooMany(count: Int) = maxItems != null && count > maxItems
+        return when (value) {
+            is PropertyValue.Text -> {
+                if (value.text.length > TEXT_MAX_LENGTH) error(ValidationError.TOO_LONG) else emptyList()
+            }
+
+            is PropertyValue.RichText -> {
+                Validators.optionalText(field, value.asciidoc, Validators.DESCRIPTION_MAX_LENGTH)
+            }
+
+            is PropertyValue.Number -> {
+                if (value.number.isNaN() ||
+                    value.number.isInfinite()
+                ) {
+                    error(ValidationError.INVALID_VALUE)
+                } else {
+                    emptyList()
+                }
+            }
+
+            is PropertyValue.Select -> {
+                if (value.optionId !in options) error("unknown_option") else emptyList()
+            }
+
+            is PropertyValue.MultiSelect -> {
+                when {
+                    value.optionIds.any { it !in options } -> error("unknown_option")
+                    value.optionIds.toSet().size != value.optionIds.size -> error("duplicate")
+                    tooMany(value.optionIds.size) -> error("too_many")
+                    else -> emptyList()
+                }
+            }
+
+            is PropertyValue.Users -> {
+                if (tooMany(value.userIds.size)) error("too_many") else emptyList()
+            }
+
+            is PropertyValue.Attachments -> {
+                if (tooMany(value.attachmentIds.size)) error("too_many") else emptyList()
+            }
+
+            is PropertyValue.Url -> {
+                if (value.url.length > 2000 || !(value.url.startsWith("https://") || value.url.startsWith("http://"))) {
+                    error(ValidationError.INVALID_FORMAT)
+                } else {
+                    emptyList()
+                }
+            }
+
+            is PropertyValue.Email -> {
+                if (!EMAIL.matches(value.email)) error(ValidationError.INVALID_FORMAT) else emptyList()
+            }
+
+            is PropertyValue.Phone -> {
+                if (!PHONE.matches(value.phone)) error(ValidationError.INVALID_FORMAT) else emptyList()
+            }
+
+            is PropertyValue.Checkbox, is PropertyValue.Date, is PropertyValue.DateTime -> {
+                emptyList()
+            }
+        }
     }
 }

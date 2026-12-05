@@ -25,7 +25,9 @@ import jakarta.enterprise.context.RequestScoped
 import jakarta.enterprise.event.Observes
 import jakarta.transaction.Transactional
 import jakarta.ws.rs.core.NewCookie
+import nl.komenzie.pms.shared.access.AccessSubject
 import nl.komenzie.pms.shared.auth.AuthProvider
+import nl.komenzie.pms.space.AccessService
 import nl.komenzie.pms.user.AppUserEntity
 import nl.komenzie.pms.user.UserSessionEntity
 import org.jboss.logging.Logger
@@ -254,6 +256,7 @@ class SessionIdentityProvider(
 @RequestScoped
 class CurrentUser(
     private val identity: SecurityIdentity,
+    private val access: AccessService,
 ) {
     val session: AuthenticatedSession
         get() = identity.pmsSession() ?: throw UnauthorizedException()
@@ -261,7 +264,19 @@ class CurrentUser(
     val userId: UUID get() = session.userId
 
     val isAdmin: Boolean get() = session.isAdmin
+
+    private var cachedCaller: Caller? = null
+
+    /** The caller with their group memberships, for permission checks (loaded once per request). */
+    fun caller(): Caller = cachedCaller ?: Caller(userId, isAdmin, access.subjectOf(session)).also { cachedCaller = it }
 }
+
+/** Who is making a request, as services need it. */
+data class Caller(
+    val userId: UUID,
+    val isAdmin: Boolean,
+    val subject: AccessSubject,
+)
 
 /** Refuses to start a production build with the development login, unless explicitly allowed. */
 @ApplicationScoped

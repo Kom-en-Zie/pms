@@ -1,16 +1,9 @@
 package nl.komenzie.pms.user
 
-import io.quarkus.security.Authenticated
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
-import jakarta.ws.rs.GET
-import jakarta.ws.rs.Path
-import jakarta.ws.rs.Produces
-import jakarta.ws.rs.core.MediaType
 import nl.komenzie.pms.common.error.ForbiddenProblem
 import nl.komenzie.pms.common.error.NotFoundProblem
-import nl.komenzie.pms.common.security.CurrentUser
-import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.auth.AuthProvider
 import nl.komenzie.pms.shared.auth.DEVELOPMENT_USERNAME
 import nl.komenzie.pms.shared.user.MeDto
@@ -92,15 +85,4 @@ class UserService {
                 grantAdmin = true,
             )
     }
-}
-
-@Path(ApiPaths.ME)
-@Authenticated
-@Produces(MediaType.APPLICATION_JSON)
-class MeResource(
-    private val users: UserService,
-    private val currentUser: CurrentUser,
-) {
-    @GET
-    fun me(): MeDto = users.me(currentUser.userId, currentUser.session.provider)
 }

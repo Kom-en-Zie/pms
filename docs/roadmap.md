@@ -19,10 +19,14 @@
   application exists, see [authentication](authentication.md#planning-center-login))
 - ✅ Live updates over a WebSocket with catch-up after reconnects
 - ✅ Login screen and a first home screen with the space tree
+- ✅ [REST API](api.md) for everything in the domain model: spaces (settings, access, moving),
+  workflows and stages, properties and options, sections and projects (templates, workflow
+  switch), tasks (subtasks, moving, stages, assignees, watchers, values, relations), comments,
+  file upload/download with storage, activity, notifications, saved views, external links, users
+  and groups
 - Design system and app shell: adaptive navigation (`NavigationSuiteScaffold`), routing,
   error/loading patterns
-- REST API and screens per feature: spaces and access, workflows, properties, lists, tasks,
-  comments, attachment upload/download (storage volume), AsciiDoc rendering
+- Screens per feature, AsciiDoc rendering in the client
 
 ## Phase 2: Production with Planning Center
 

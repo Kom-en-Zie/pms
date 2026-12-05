@@ -20,7 +20,7 @@ import nl.komenzie.pms.shared.auth.DEVELOPMENT_USERNAME
 import nl.komenzie.pms.shared.auth.DevelopmentLoginDto
 import nl.komenzie.pms.user.UserService
 
-@Path("/")
+@Path(ApiPaths.AUTH)
 @Produces(MediaType.APPLICATION_JSON)
 class AuthResource(
     private val config: AuthConfig,
@@ -29,7 +29,7 @@ class AuthResource(
 ) {
     /** What the login screen should offer. */
     @GET
-    @Path(ApiPaths.AUTH_OPTIONS)
+    @Path("options")
     @PermitAll
     fun options() =
         AuthOptionsDto(
@@ -39,7 +39,7 @@ class AuthResource(
 
     /** Log in as "developer-admin", a system administrator. Only when explicitly enabled. */
     @POST
-    @Path(ApiPaths.AUTH_DEV_LOGIN)
+    @Path("dev-login")
     @PermitAll
     fun devLogin(
         @HeaderParam(HttpHeaders.USER_AGENT) userAgent: String?,
@@ -55,7 +55,7 @@ class AuthResource(
 
     /** End the current session (this device only). Always succeeds. */
     @POST
-    @Path(ApiPaths.AUTH_LOGOUT)
+    @Path("logout")
     @PermitAll
     fun logout(
         @Context headers: HttpHeaders,

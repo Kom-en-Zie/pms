@@ -39,7 +39,7 @@ import org.jboss.logging.Logger
  * one endpoint only. Once the person is known, PMS creates its own session and drops the OIDC
  * session, so every other request uses the same session mechanism as the development login.
  */
-@Path("/")
+@Path(ApiPaths.AUTH_PLANNING_CENTER)
 class PlanningCenterLoginResource {
     @Inject
     lateinit var config: AuthConfig
@@ -58,7 +58,7 @@ class PlanningCenterLoginResource {
     lateinit var oidcSession: OidcSession
 
     @GET
-    @Path(ApiPaths.AUTH_PLANNING_CENTER_LOGIN)
+    @Path("login")
     @AuthorizationCodeFlow
     @Authenticated
     fun login(

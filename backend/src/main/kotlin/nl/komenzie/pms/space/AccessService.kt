@@ -83,11 +83,34 @@ class AccessService {
         spaceId: UUID,
         subject: AccessSubject,
         required: PermissionLevel,
+        notFoundCode: String = "space.not_found",
     ): PermissionLevel {
-        val level = levelIn(spaceId, subject) ?: throw NotFoundProblem("space.not_found")
-        if (!level.includes(required)) throw ForbiddenProblem("space.permission_required", "Requires ${required.name} in this space")
+        val level = levelIn(spaceId, subject) ?: throw NotFoundProblem(notFoundCode)
+        if (!level.includes(required)) throw ForbiddenProblem("permission_required", "Requires ${required.name} in this space")
         return level
     }
+
+    /**
+     * Workflows and properties of a space are used by every space below it, so they are readable
+     * by anyone who can see the owner space or any space below it.
+     */
+    fun canSeeDefinitionsOf(
+        ownerSpaceId: UUID,
+        subject: AccessSubject,
+    ): Boolean {
+        if (subject.isAdmin) return true
+        val snapshot = snapshot()
+        val id = ownerSpaceId.toShared()
+        if (id !in snapshot.tree) return false
+        val levels = snapshot.resolver.levels(subject)
+        return snapshot.tree.subtree(id).any { it in levels }
+    }
+
+    /** The space and its ancestors, from GLOBAL down: where definitions usable here can live. */
+    fun pathFromRoot(spaceId: UUID): List<UUID> = snapshot().tree.pathFromRoot(spaceId.toShared()).map { it.toJava() }
+
+    /** The space and every space below it. */
+    fun subtree(spaceId: UUID): List<UUID> = snapshot().tree.subtree(spaceId.toShared()).map { it.toJava() }
 
     @Transactional
     fun load(): Snapshot {

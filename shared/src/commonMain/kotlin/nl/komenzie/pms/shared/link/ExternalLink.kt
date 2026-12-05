@@ -1,6 +1,8 @@
 package nl.komenzie.pms.shared.link
 
 import kotlinx.serialization.Serializable
+import nl.komenzie.pms.shared.validation.ValidationError
+import nl.komenzie.pms.shared.validation.Validators
 import kotlin.uuid.Uuid
 
 @Serializable
@@ -19,3 +21,31 @@ data class ExternalLinkDto(
     val listId: Uuid? = null,
     val taskId: Uuid? = null,
 )
+
+/** POST /lists/{id}/links or /tasks/{id}/links. Requires EDIT. */
+@Serializable
+data class CreateExternalLinkRequest(
+    val provider: ExternalLinkProvider,
+    val kind: String,
+    val externalId: String? = null,
+    val url: String? = null,
+    val title: String? = null,
+) {
+    fun validate(): List<ValidationError> =
+        Validators.requiredText("kind", kind, 50) +
+            Validators.optionalText("externalId", externalId, 200) +
+            Validators.optionalText("title", title, Validators.NAME_MAX_LENGTH) +
+            when {
+                externalId == null && url == null -> listOf(ValidationError("url", ValidationError.REQUIRED))
+
+                url != null &&
+                    !(
+                        url.startsWith(
+                            "https://",
+                        ) || url.startsWith("http://")
+                    )
+                -> listOf(ValidationError("url", ValidationError.INVALID_FORMAT))
+
+                else -> emptyList()
+            }
+}

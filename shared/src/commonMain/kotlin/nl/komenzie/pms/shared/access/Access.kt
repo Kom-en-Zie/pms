@@ -153,3 +153,25 @@ class AccessResolver(
             Principal.AllUsers -> true
         }
 }
+
+/** POST /spaces/{id}/grants. If the principal already has a grant on the space, its level changes. */
+@Serializable
+data class CreateGrantRequest(
+    val principal: Principal,
+    val level: PermissionLevel,
+)
+
+/** PATCH /spaces/{id}/grants/{grantId}. */
+@Serializable
+data class UpdateGrantRequest(
+    val level: PermissionLevel,
+)
+
+/** GET /spaces/{id}/grants. */
+@Serializable
+data class SpaceAccessDto(
+    /** Grants on this space. */
+    val grants: List<SpaceGrantDto>,
+    /** Grants on ancestors, which also apply here. */
+    val inherited: List<SpaceGrantDto>,
+)

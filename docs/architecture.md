@@ -97,6 +97,11 @@ flowchart LR
 ## API conventions
 
 - All REST endpoints live under **`/api`** (`ApiPaths.BASE` in `shared`, `quarkus.rest.path` in the backend).
+  The endpoint list and conventions (PATCH, placement, archive vs delete) are in [api.md](api.md).
+- One resource class per URL prefix (`/spaces`, `/lists`, `/tasks`, ...). Sub-collections such as
+  `/spaces/{id}/workflows` live in the prefix's resource and delegate to their feature's service.
+- Services take a `Caller` (from `CurrentUser.caller()`) and use `Guards` to load a record and check
+  the caller's level in one call.
 - JSON is produced and consumed with **kotlinx.serialization** on both sides
   (`quarkus-rest-kotlin-serialization` on the backend, Ktor `ContentNegotiation` on the client).
 - **Identifiers** are UUIDs (`kotlin.uuid.Uuid`) serialised as strings.

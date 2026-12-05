@@ -7,6 +7,11 @@ import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import nl.komenzie.pms.SESSION_COOKIE
 import nl.komenzie.pms.devLogin
+import nl.komenzie.pms.grant
+import nl.komenzie.pms.newList
+import nl.komenzie.pms.newSpace
+import nl.komenzie.pms.newTask
+import nl.komenzie.pms.regularUser
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.api.WellKnownIds
@@ -76,6 +81,32 @@ class LiveSocketTest {
             connection.sendTextAndAwait(PmsJson.encodeToString(LiveClientMessage.serializer(), LiveClientMessage.Resume(welcome.latestSeq)))
             val resumed = messages.events().first { it.seq == event.seq }
             assertEquals(event, resumed)
+        } finally {
+            connection.closeAndAwait()
+        }
+    }
+
+    @Test
+    fun `people only receive changes they may see`() {
+        val admin = devLogin()
+        val visible = newSpace(admin)
+        val hidden = newSpace(admin)
+        val user = regularUser()
+        grant(admin, visible, """{"type":"USER","userId":"${user.id}"}""", "VIEW")
+        val messages = LinkedBlockingQueue<LiveServerMessage>()
+        val connection = connect(user.token, messages)
+        try {
+            messages.next()
+            val secret = newTask(admin, newList(admin, hidden))
+            val shown = newTask(admin, newList(admin, visible))
+
+            val taskEvents =
+                messages.events().filter { it.entityType == EntityType.TASK }.first {
+                    it.entityId == shown ||
+                        it.entityId == secret
+                }
+            assertEquals(shown, taskEvents.entityId)
+            assertTrue(taskEvents.data.toString().contains("\"listId\""))
         } finally {
             connection.closeAndAwait()
         }

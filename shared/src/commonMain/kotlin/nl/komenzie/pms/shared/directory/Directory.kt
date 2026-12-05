@@ -1,6 +1,8 @@
 package nl.komenzie.pms.shared.directory
 
 import kotlinx.serialization.Serializable
+import nl.komenzie.pms.shared.validation.ValidationError
+import nl.komenzie.pms.shared.validation.Validators
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -42,3 +44,20 @@ data class DirectoryGroupDto(
     val parentId: Uuid? = null,
     val syncedAt: Instant? = null,
 )
+
+/** POST /directory/groups. Administrators only; creates a PMS-managed (CUSTOM) group. */
+@Serializable
+data class CreateGroupRequest(
+    val name: String,
+) {
+    fun validate(): List<ValidationError> = Validators.requiredText("name", name, Validators.NAME_MAX_LENGTH)
+}
+
+/** PATCH /directory/groups/{id}. CUSTOM groups only. */
+@Serializable
+data class UpdateGroupRequest(
+    val name: String? = null,
+    val archived: Boolean? = null,
+) {
+    fun validate(): List<ValidationError> = name?.let { Validators.requiredText("name", it, Validators.NAME_MAX_LENGTH) } ?: emptyList()
+}

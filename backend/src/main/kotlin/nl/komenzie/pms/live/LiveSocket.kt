@@ -104,7 +104,7 @@ class LiveHub(
         if (afterSeq < oldest - 1) return LiveServerMessage.ResyncRequired(latestSeq())
         val missed = ChangeEventEntity.list("seq > ?1 order by seq", afterSeq)
         if (missed.size > MAX_RESUME_EVENTS) return LiveServerMessage.ResyncRequired(latestSeq())
-        return LiveServerMessage.Changes(missed.filter { canSee(subject, it.spaceId, it.userId) }.map { it.toDto() })
+        return LiveServerMessage.Changes(missed.filter { canSee(subject, it.entityType, it.spaceId, it.userId) }.map { it.toDto() })
     }
 
     fun onChange(
@@ -119,7 +119,7 @@ class LiveHub(
         val spaceId = event.spaceId?.toJavaUuid()
         for (connection in connections.findByEndpointId(LiveSocket.ENDPOINT_ID)) {
             val subject = subjects[connection.id()] ?: continue
-            if (canSee(subject, spaceId, change.audienceUserId)) {
+            if (canSee(subject, event.entityType, spaceId, change.audienceUserId)) {
                 connection.sendText(text).subscribe().with({}, { log.debugf(it, "Could not push to connection %s", connection.id()) })
             }
         }
@@ -127,12 +127,14 @@ class LiveHub(
 
     private fun canSee(
         subject: AccessSubject,
+        entityType: EntityType,
         spaceId: UUID?,
         audienceUserId: UUID?,
     ): Boolean =
         when {
             audienceUserId != null -> audienceUserId.toShared() == subject.userId
             spaceId == null -> true
+            entityType in DEFINITIONS -> access.canSeeDefinitionsOf(spaceId, subject)
             else -> access.levelIn(spaceId, subject) != null
         }
 
@@ -142,6 +144,9 @@ class LiveHub(
 
     private companion object {
         const val MAX_RESUME_EVENTS = 1000
+
+        /** Definitions are visible below their owner space too. */
+        val DEFINITIONS = setOf(EntityType.WORKFLOW, EntityType.PROPERTY_DEFINITION)
     }
 }
 

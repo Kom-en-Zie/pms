@@ -49,6 +49,9 @@ services:
       # Development login in the Docker stack: both must be true. Never on a reachable server.
       PMS_DEV_LOGIN_ENABLED: ${PMS_DEV_LOGIN_ENABLED:-false}
       PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION: ${PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION:-false}
+    volumes:
+      # Uploaded files. Back this up together with the database.
+      - attachments:/data/attachments
     depends_on:
       db:
         condition: service_healthy
@@ -67,3 +70,4 @@ services:
 
 volumes:
   db-data:
+  attachments:

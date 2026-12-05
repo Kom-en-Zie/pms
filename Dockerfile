@@ -32,7 +32,8 @@ RUN --mount=type=cache,target=/root/.gradle \
     ./gradlew --no-daemon :backend:quarkusBuild
 
 FROM ${JRE_IMAGE} AS backend
-RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin pms
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin pms \
+    && mkdir -p /data/attachments && chown pms /data/attachments
 WORKDIR /app
 # Copied in four layers so dependency changes do not invalidate the application layer.
 COPY --from=backend-build --chown=pms /workspace/backend/build/quarkus-app/lib/ ./lib/
