@@ -12,8 +12,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,8 +45,16 @@ internal fun NavItem(
                 .clickable(role = Role.Tab, onClick = onClick)
                 .drawBehind {
                     if (bar > 0f) {
+                        // Rounded on top only, with a radius as large as the bar is thick.
                         val height = 4.dp.toPx()
-                        drawRect(Brand.horizontalGradient, Offset(0f, size.height - height), Size(size.width, height), alpha = bar)
+                        val corner = CornerRadius(height)
+                        val shape =
+                            RoundRect(
+                                Rect(Offset(0f, size.height - height), Size(size.width, height)),
+                                topLeft = corner,
+                                topRight = corner,
+                            )
+                        drawPath(Path().apply { addRoundRect(shape) }, Brand.horizontalGradient, alpha = bar)
                     }
                 }.padding(horizontal = horizontalPadding),
             contentAlignment = Alignment.Center,
