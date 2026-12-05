@@ -66,6 +66,7 @@ import nl.komenzie.pms.app.designsystem.Icon
 import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.OutlinedTextField
+import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.PmsIcons
 import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.PmsTopBar
@@ -82,6 +83,7 @@ import nl.komenzie.pms.app.designsystem.formatSize
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.stageColor
 import nl.komenzie.pms.app.navigation.Route
+import nl.komenzie.pms.app.navigation.Tab
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_archive
 import nl.komenzie.pms.app.resources.action_cancel
@@ -116,9 +118,9 @@ import nl.komenzie.pms.app.resources.manage_files
 import nl.komenzie.pms.app.resources.manage_general
 import nl.komenzie.pms.app.resources.manage_properties
 import nl.komenzie.pms.app.resources.manage_settings
-import nl.komenzie.pms.app.resources.manage_title
 import nl.komenzie.pms.app.resources.manage_workflows
 import nl.komenzie.pms.app.resources.name
+import nl.komenzie.pms.app.resources.nav_settings
 import nl.komenzie.pms.app.resources.permission_comment
 import nl.komenzie.pms.app.resources.permission_edit
 import nl.komenzie.pms.app.resources.permission_manage
@@ -163,6 +165,7 @@ import nl.komenzie.pms.shared.access.UpdateGrantRequest
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.api.MoveRequest
 import nl.komenzie.pms.shared.api.Placement
+import nl.komenzie.pms.shared.api.WellKnownIds
 import nl.komenzie.pms.shared.attachment.AttachmentDto
 import nl.komenzie.pms.shared.attachment.DeletedAttachmentDto
 import nl.komenzie.pms.shared.directory.DirectoryGroupDto
@@ -224,9 +227,10 @@ private class ManageModel(
 
     fun deleteSpace() =
         graph.launchAttempt {
+            val parent = spaces.value?.firstOrNull { it.id == id }?.parentId ?: WellKnownIds.GLOBAL_SPACE
             api.call("DELETE", ApiPaths.space(id))
             spaces.refresh()
-            graph.navigator.replace(Route.Spaces)
+            graph.navigator.selectSpace(parent, Tab.HOME)
         }
 
     fun grant(
@@ -403,7 +407,7 @@ fun ManageSpaceScreen(id: Uuid) {
     val tabs = ManageTab.entries.filter { space?.kind != SpaceKind.GLOBAL || it != ManageTab.GENERAL }
 
     Scaffold(
-        topBar = { PmsTopBar(stringResource(Res.string.manage_title, space?.name ?: ""), onBack = graph.navigator::back) },
+        topBar = { PmsCenteredTopBar(stringResource(Res.string.nav_settings)) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0)) {

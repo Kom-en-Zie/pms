@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import nl.komenzie.pms.app.data.AppGraph
@@ -48,6 +52,7 @@ import nl.komenzie.pms.app.data.valueOrNull
 import nl.komenzie.pms.app.designsystem.AccentFab
 import nl.komenzie.pms.app.designsystem.AlertDialog
 import nl.komenzie.pms.app.designsystem.Button
+import nl.komenzie.pms.app.designsystem.Card
 import nl.komenzie.pms.app.designsystem.DateChip
 import nl.komenzie.pms.app.designsystem.DropdownMenu
 import nl.komenzie.pms.app.designsystem.DropdownMenuItem
@@ -70,37 +75,46 @@ import nl.komenzie.pms.app.designsystem.Surface
 import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatDate
+import nl.komenzie.pms.app.designsystem.isWide
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.parseHexColor
 import nl.komenzie.pms.app.navigation.Route
+import nl.komenzie.pms.app.navigation.Tab
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_cancel
 import nl.komenzie.pms.app.resources.action_create
+import nl.komenzie.pms.app.resources.action_more
+import nl.komenzie.pms.app.resources.home_current_projects
 import nl.komenzie.pms.app.resources.home_no_spaces
+import nl.komenzie.pms.app.resources.home_show_all
 import nl.komenzie.pms.app.resources.list_end
 import nl.komenzie.pms.app.resources.list_from_template
-import nl.komenzie.pms.app.resources.list_kind_project
 import nl.komenzie.pms.app.resources.list_kind_project_hint
-import nl.komenzie.pms.app.resources.list_kind_section
 import nl.komenzie.pms.app.resources.list_kind_section_hint
-import nl.komenzie.pms.app.resources.list_new
 import nl.komenzie.pms.app.resources.list_start
 import nl.komenzie.pms.app.resources.list_status_CANCELLED
 import nl.komenzie.pms.app.resources.list_status_COMPLETED
 import nl.komenzie.pms.app.resources.list_status_ON_HOLD
+import nl.komenzie.pms.app.resources.lists_global_hint
 import nl.komenzie.pms.app.resources.live_connected
 import nl.komenzie.pms.app.resources.live_connecting
 import nl.komenzie.pms.app.resources.live_disconnected
 import nl.komenzie.pms.app.resources.name
+import nl.komenzie.pms.app.resources.nav_projects
+import nl.komenzie.pms.app.resources.nav_sections
 import nl.komenzie.pms.app.resources.none
+import nl.komenzie.pms.app.resources.project_new
+import nl.komenzie.pms.app.resources.projects_empty
+import nl.komenzie.pms.app.resources.section_new
+import nl.komenzie.pms.app.resources.sections_empty
 import nl.komenzie.pms.app.resources.space_closed_projects
-import nl.komenzie.pms.app.resources.space_manage
 import nl.komenzie.pms.app.resources.space_new
 import nl.komenzie.pms.app.resources.space_new_sub
 import nl.komenzie.pms.app.resources.space_no_lists
 import nl.komenzie.pms.app.resources.space_projects
 import nl.komenzie.pms.app.resources.space_sections
 import nl.komenzie.pms.app.resources.space_subspaces
+import nl.komenzie.pms.app.resources.space_tile_counts
 import nl.komenzie.pms.app.resources.spaces_title
 import nl.komenzie.pms.app.richtext.AsciiDocText
 import nl.komenzie.pms.app.shell.rememberModel
@@ -127,116 +141,32 @@ fun spacesResource(
         scope.launch { graph.changes(EntityType.SPACE, EntityType.SPACE_GRANT).collect { resource.refresh() } }
     }
 
-// --- The tree of spaces ----------------------------------------------------------------------
-
-private class SpacesModel(
-    val graph: AppGraph,
-    scope: CoroutineScope,
+/** The visible spaces as a tree under the global space (a space whose parent is hidden hangs under it). */
+class SpaceIndex(
+    spaces: List<SpaceDto>,
 ) {
-    val spaces = spacesResource(graph, scope)
-    val expanded = mutableStateOf(setOf<Uuid>())
+    private val byId = spaces.associateBy { it.id }
+    private val visible = spaces.filter { it.kind == SpaceKind.SPACE && it.archivedAt == null }
+    private val children =
+        visible
+            .groupBy { space -> space.parentId?.takeIf { parent -> visible.any { it.id == parent } } ?: WellKnownIds.GLOBAL_SPACE }
+            .mapValues { (_, list) -> list.sortedWith(compareBy({ it.position }, { it.name.lowercase() })) }
 
-    fun create(name: String) =
-        graph.launchAttempt {
-            val created = graph.api.post<CreateSpaceRequest, SpaceDto>(ApiPaths.SPACES, CreateSpaceRequest(WellKnownIds.GLOBAL_SPACE, name))
-            spaces.refresh()
-            graph.navigator.push(Route.Space(created.id))
-        }
-}
+    fun childrenOf(id: Uuid): List<SpaceDto> = children[id].orEmpty()
 
-@Composable
-fun SpacesScreen() {
-    val graph = LocalGraph.current
-    val model = rememberModel { SpacesModel(graph, it) }
-    val load by model.spaces.state.collectAsState()
-    var creating by remember { mutableStateOf(false) }
-    val canCreateTopLevel = load.valueOrNull?.firstOrNull { it.kind == SpaceKind.GLOBAL }?.myPermission == PermissionLevel.MANAGE
-
-    Scaffold(
-        topBar = { PmsCenteredTopBar(stringResource(Res.string.spaces_title), actions = { LiveIndicator() }) },
-        floatingActionButton = {
-            if (canCreateTopLevel) {
-                AccentFab(stringResource(Res.string.space_new), PmsIcons.Add, onClick = { creating = true })
-            }
-        },
-    ) { padding ->
-        LoadContent(load, model.spaces::refresh, Modifier.padding(padding)) { spaces ->
-            val visible = spaces.filter { it.kind == SpaceKind.SPACE && it.archivedAt == null }
-            val ids = visible.mapTo(HashSet()) { it.id }
-            val children = visible.groupBy { it.parentId?.takeIf { p -> p in ids } }
-            val expandedIds by model.expanded
-            if (visible.isEmpty()) {
-                EmptyState(stringResource(Res.string.home_no_spaces))
-            } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
-                    fun rows(
-                        parent: Uuid?,
-                        depth: Int,
-                    ): List<Pair<SpaceDto, Int>> =
-                        children[parent].orEmpty().sortedWith(compareBy({ it.position }, { it.name.lowercase() })).flatMap { space ->
-                            listOf(space to depth) + if (space.id in expandedIds) rows(space.id, depth + 1) else emptyList()
-                        }
-                    items(rows(null, 0), key = { it.first.id.toString() }) { (space, depth) ->
-                        SpaceRow(
-                            space = space,
-                            depth = depth,
-                            hasChildren = children[space.id].orEmpty().isNotEmpty(),
-                            expanded = space.id in expandedIds,
-                            onToggle = {
-                                model.expanded.value =
-                                    if (space.id in expandedIds) expandedIds - space.id else expandedIds + space.id
-                            },
-                            onOpen = { graph.navigator.push(Route.Space(space.id)) },
-                            modifier =
-                                Modifier.animateItem(
-                                    fadeInSpec = Motion.fast(),
-                                    placementSpec = Motion.placement,
-                                    fadeOutSpec = Motion.fast(),
-                                ),
-                        )
-                    }
-                }
-            }
-        }
+    /** [root] and everything under it, in tree order; every space for the global space. */
+    fun subtree(root: Uuid): List<SpaceDto> {
+        fun walk(id: Uuid): List<SpaceDto> = childrenOf(id).flatMap { listOf(it) + walk(it.id) }
+        return listOfNotNull(visible.firstOrNull { it.id == root }) + walk(root)
     }
-    if (creating) NameDialog(stringResource(Res.string.space_new), onDismiss = { creating = false }, onConfirm = model::create)
-}
 
-@Composable
-private fun SpaceRow(
-    space: SpaceDto,
-    depth: Int,
-    hasChildren: Boolean,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val rotation by animateFloatAsState(if (expanded) 0f else -90f, Motion.fast())
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .heightIn(min = 56.dp)
-            .padding(start = 8.dp + 20.dp * depth, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            if (hasChildren) {
-                IconButton(onClick = onToggle) { Icon(PmsIcons.ExpandMore, null, Modifier.rotate(rotation)) }
-            }
-        }
-        Icon(PmsIcons.Folder, null, tint = parseHexColor(space.color) ?: PmsTheme.colors.contentEmphasis)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            space.name,
-            style = PmsTheme.type.body,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(PmsIcons.ChevronRight, null, tint = PmsTheme.colors.contentSubtle)
-    }
+    /** "Media › Streaming": where a space sits under Kom en Zie. */
+    fun path(id: Uuid): String =
+        generateSequence(byId[id]) { space -> space.parentId?.let { byId[it] } }
+            .filter { it.kind == SpaceKind.SPACE }
+            .toList()
+            .reversed()
+            .joinToString(" › ") { it.name }
 }
 
 /** Live-update connection state; text, not colour alone. */
@@ -257,84 +187,98 @@ fun LiveIndicator() {
     }
 }
 
-// --- One space -------------------------------------------------------------------------------
+// --- The pages of a space -------------------------------------------------------------------
 
+/** A space with the lists of it and its sub-spaces (of all spaces for the global space), per space in tree order. */
 private class SpaceModel(
     val graph: AppGraph,
     val id: Uuid,
     scope: CoroutineScope,
 ) {
     val spaces = spacesResource(graph, scope)
-    val lists = Resource(graph, scope, "lists:$id") { graph.api.get<List<TaskListDto>>(ApiPaths.spaceLists(id) + "?includeTemplates=true") }
+    val lists =
+        Resource(graph, scope, "tree-lists:$id") {
+            val tree = SpaceIndex(graph.api.get<List<SpaceDto>>(ApiPaths.SPACES)).subtree(id)
+            coroutineScope {
+                tree
+                    .map { space ->
+                        async {
+                            space.id to
+                                graph.api.get<List<TaskListDto>>(ApiPaths.spaceLists(space.id) + "?includeTemplates=true")
+                        }
+                    }.awaitAll()
+                    .toMap()
+            }
+        }
 
     init {
-        scope.launch { graph.changes(EntityType.TASK_LIST) { it.spaceId == id }.collect { lists.refresh() } }
+        scope.launch { graph.changes(EntityType.TASK_LIST, EntityType.SPACE).collect { lists.refresh() } }
     }
 
-    fun createSubSpace(name: String) =
+    fun createSpace(name: String) =
         graph.launchAttempt {
             val created = graph.api.post<CreateSpaceRequest, SpaceDto>(ApiPaths.SPACES, CreateSpaceRequest(id, name))
             spaces.refresh()
-            graph.navigator.push(Route.Space(created.id))
+            graph.navigator.selectSpace(created.id, Tab.HOME)
         }
 
     fun createList(request: CreateTaskListRequest) =
         graph.launchAttempt {
             val created = graph.api.post<CreateTaskListRequest, TaskListDto>(ApiPaths.spaceLists(id), request)
-            lists.update { it + created }
+            lists.refresh()
             graph.navigator.push(Route.TaskList(created.id))
         }
 }
 
+private fun TaskListDto.isOpen(kind: TaskListKind) = this.kind == kind && archivedAt == null && !isTemplate && !status.isClosed
+
+/** A space's start page: its sub-spaces, running projects and sections. For the global space, all of Kom en Zie. */
 @Composable
-fun SpaceScreen(id: Uuid) {
+fun SpaceHomeScreen(id: Uuid) {
     val graph = LocalGraph.current
+    val nav = graph.navigator
     val model = rememberModel(id) { SpaceModel(graph, id, it) }
     val spaces by model.spaces.state.collectAsState()
     val lists by model.lists.state.collectAsState()
-    val space = spaces.valueOrNull?.firstOrNull { it.id == id }
-    val level = space?.myPermission
+    val all = spaces.valueOrNull.orEmpty()
+    val space = all.firstOrNull { it.id == id }
+    val global = id == WellKnownIds.GLOBAL_SPACE
     var menu by remember { mutableStateOf(false) }
-    var newSubSpace by remember { mutableStateOf(false) }
-    var newList by remember { mutableStateOf(false) }
-    var showClosed by rememberSaveable(id) { mutableStateOf(false) }
+    var newSpace by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            PmsTopBar(space?.name ?: "", onBack = graph.navigator::back) {
-                if (level == PermissionLevel.MANAGE) {
-                    IconButton(
-                        onClick = { graph.navigator.push(Route.ManageSpace(id)) },
-                    ) { Icon(PmsIcons.Settings, stringResource(Res.string.space_manage)) }
+            PmsCenteredTopBar(spaceName(all, id)) {
+                LiveIndicator()
+                if (space?.myPermission == PermissionLevel.MANAGE) {
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(PmsIcons.More, null) }
+                        IconButton(onClick = { menu = true }) { Icon(PmsIcons.More, stringResource(Res.string.action_more)) }
                         DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.space_new_sub)) }, onClick = {
-                                menu = false
-                                newSubSpace = true
-                            }, leadingIcon = { Icon(PmsIcons.Folder, null) })
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (global) Res.string.space_new else Res.string.space_new_sub)) },
+                                onClick = {
+                                    menu = false
+                                    newSpace = true
+                                },
+                                leadingIcon = { Icon(PmsIcons.Folder, null) },
+                            )
                         }
                     }
                 }
             }
         },
-        floatingActionButton = {
-            if (level?.includes(PermissionLevel.EDIT) == true) {
-                AccentFab(stringResource(Res.string.list_new), PmsIcons.Add, onClick = { newList = true })
-            }
-        },
     ) { padding ->
-        LoadContent(lists, model.lists::refresh, Modifier.padding(padding)) { all ->
-            val subSpaces =
-                spaces.valueOrNull
-                    .orEmpty()
-                    .filter { it.parentId == id && it.archivedAt == null }
-                    .sortedBy { it.position }
-            val active = all.filter { it.archivedAt == null && !it.isTemplate }
-            val sections = active.filter { it.kind == TaskListKind.SECTION }
-            val projects = active.filter { it.kind == TaskListKind.PROJECT && !it.status.isClosed }
-            val closed = active.filter { it.kind == TaskListKind.PROJECT && it.status.isClosed }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) {
+        LoadContent(lists, model.lists::refresh, Modifier.padding(padding)) { bySpace ->
+            val index = SpaceIndex(all)
+            val subSpaces = index.childrenOf(id)
+            val open = bySpace.values.flatten()
+            val projects =
+                open
+                    .filter { it.isOpen(TaskListKind.PROJECT) }
+                    .sortedWith(compareBy(nullsLast()) { it.startDate })
+            val sections = open.filter { it.isOpen(TaskListKind.SECTION) }
+            val wide = isWide()
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
                 space?.description?.takeIf { it.isNotBlank() }?.let { description ->
                     item(key = "description") {
                         AsciiDocText(description, onOpenAttachment = {
@@ -343,23 +287,165 @@ fun SpaceScreen(id: Uuid) {
                     }
                 }
                 if (subSpaces.isNotEmpty()) {
-                    item(key = "h-sub") { SectionHeader(stringResource(Res.string.space_subspaces)) }
-                    items(subSpaces, key = { "s-${it.id}" }) { sub ->
-                        NavRow(PmsIcons.Folder, sub.name, null, Modifier.animateItem()) { graph.navigator.push(Route.Space(sub.id)) }
+                    item(
+                        key = "h-sub",
+                    ) { SectionHeader(stringResource(if (global) Res.string.spaces_title else Res.string.space_subspaces)) }
+                    item(key = "sub") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            subSpaces.forEach { sub ->
+                                val inside = index.subtree(sub.id).flatMap { bySpace[it.id].orEmpty() }
+                                SpaceTile(
+                                    sub,
+                                    sections = inside.count { it.isOpen(TaskListKind.SECTION) },
+                                    projects = inside.count { it.isOpen(TaskListKind.PROJECT) },
+                                    modifier = if (wide) Modifier.width(280.dp) else Modifier.fillMaxWidth(),
+                                ) { nav.selectSpace(sub.id, Tab.HOME) }
+                            }
+                        }
                     }
                 }
-                if (active.isEmpty()) item(key = "empty") { EmptyState(stringResource(Res.string.space_no_lists)) }
-                if (sections.isNotEmpty()) {
-                    item(key = "h-sections") { SectionHeader(stringResource(Res.string.space_sections)) }
-                    items(sections, key = {
-                        it.id.toString()
-                    }) { list -> ListRow(list, Modifier.animateItem()) { graph.navigator.push(Route.TaskList(list.id)) } }
+                if (global && subSpaces.isEmpty()) item(key = "no-spaces") { EmptyState(stringResource(Res.string.home_no_spaces)) }
+                if (!global && projects.isEmpty() &&
+                    sections.isEmpty()
+                ) {
+                    item(key = "empty") { EmptyState(stringResource(Res.string.space_no_lists)) }
                 }
                 if (projects.isNotEmpty()) {
-                    item(key = "h-projects") { SectionHeader(stringResource(Res.string.space_projects)) }
-                    items(projects, key = {
-                        it.id.toString()
-                    }) { list -> ListRow(list, Modifier.animateItem()) { graph.navigator.push(Route.TaskList(list.id)) } }
+                    item(key = "h-projects") {
+                        SectionHeader(stringResource(Res.string.home_current_projects)) {
+                            TextButton(onClick = { nav.select(Tab.PROJECTS) }) { Text(stringResource(Res.string.home_show_all)) }
+                        }
+                    }
+                    items(projects.take(5), key = { "p-${it.id}" }) { list ->
+                        ListRow(list, index.path(list.spaceId).takeIf { list.spaceId != id }, Modifier.animateItem()) {
+                            nav.push(Route.TaskList(list.id))
+                        }
+                    }
+                }
+                if (sections.isNotEmpty()) {
+                    item(key = "h-sections") {
+                        SectionHeader(stringResource(Res.string.space_sections)) {
+                            TextButton(onClick = { nav.select(Tab.SECTIONS) }) { Text(stringResource(Res.string.home_show_all)) }
+                        }
+                    }
+                    items(sections.take(6), key = { "s-${it.id}" }) { list ->
+                        ListRow(list, index.path(list.spaceId).takeIf { list.spaceId != id }, Modifier.animateItem()) {
+                            nav.push(Route.TaskList(list.id))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (newSpace) {
+        NameDialog(
+            stringResource(if (global) Res.string.space_new else Res.string.space_new_sub),
+            onDismiss = { newSpace = false },
+            onConfirm = model::createSpace,
+        )
+    }
+}
+
+/** A sub-space as a Tractie tile: its name and how much is in it. */
+@Composable
+private fun SpaceTile(
+    space: SpaceDto,
+    sections: Int,
+    projects: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Card(modifier, onClick = onClick) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(PmsIcons.Folder, null, tint = parseHexColor(space.color) ?: PmsTheme.colors.contentEmphasis)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    space.name,
+                    style = PmsTheme.type.subheading,
+                    color = PmsTheme.colors.contentEmphasis,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(PmsIcons.ChevronRight, null, tint = PmsTheme.colors.contentSubtle)
+            }
+            Text(
+                stringResource(Res.string.space_tile_counts, sections, projects),
+                style = PmsTheme.type.bodySmall,
+                color = PmsTheme.colors.contentSubtle,
+            )
+        }
+    }
+}
+
+/** The sections or the projects of a space and its sub-spaces, grouped per space. */
+@Composable
+fun ListsScreen(
+    id: Uuid,
+    kind: TaskListKind,
+) {
+    val graph = LocalGraph.current
+    val nav = graph.navigator
+    val model = rememberModel(id, kind) { SpaceModel(graph, id, it) }
+    val spaces by model.spaces.state.collectAsState()
+    val lists by model.lists.state.collectAsState()
+    val all = spaces.valueOrNull.orEmpty()
+    val space = all.firstOrNull { it.id == id }
+    val global = id == WellKnownIds.GLOBAL_SPACE
+    val projects = kind == TaskListKind.PROJECT
+    var creating by remember { mutableStateOf(false) }
+    var showClosed by rememberSaveable(id) { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            PmsCenteredTopBar(
+                stringResource(if (projects) Res.string.nav_projects else Res.string.nav_sections),
+                actions = { LiveIndicator() },
+            )
+        },
+        floatingActionButton =
+            if (!global && space?.myPermission?.includes(PermissionLevel.EDIT) == true) {
+                {
+                    AccentFab(
+                        stringResource(if (projects) Res.string.project_new else Res.string.section_new),
+                        PmsIcons.Add,
+                        onClick = { creating = true },
+                    )
+                }
+            } else {
+                null
+            },
+    ) { padding ->
+        LoadContent(lists, model.lists::refresh, Modifier.padding(padding)) { bySpace ->
+            val index = SpaceIndex(all)
+            val groups =
+                bySpace.mapNotNull { (spaceId, inSpace) ->
+                    inSpace
+                        .filter { it.isOpen(kind) }
+                        .let { open -> if (projects) open.sortedWith(compareBy(nullsLast()) { it.startDate }) else open }
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { spaceId to it }
+                }
+            val closed =
+                if (projects) {
+                    bySpace.values.flatten().filter { it.kind == kind && it.archivedAt == null && !it.isTemplate && it.status.isClosed }
+                } else {
+                    emptyList()
+                }
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) {
+                if (groups.isEmpty() && closed.isEmpty()) {
+                    item(key = "empty") {
+                        val empty = stringResource(if (projects) Res.string.projects_empty else Res.string.sections_empty)
+                        EmptyState(if (global) empty + " " + stringResource(Res.string.lists_global_hint) else empty)
+                    }
+                }
+                groups.forEach { (spaceId, inSpace) ->
+                    // Name the space when the lists come from more than this space alone.
+                    if (spaceId != id || groups.size > 1) item(key = "h-$spaceId") { SectionHeader(index.path(spaceId)) }
+                    items(inSpace, key = { it.id.toString() }) { list ->
+                        ListRow(list, null, Modifier.animateItem()) { nav.push(Route.TaskList(list.id)) }
+                    }
                 }
                 if (closed.isNotEmpty()) {
                     item(key = "h-closed") {
@@ -369,23 +455,25 @@ fun SpaceScreen(id: Uuid) {
                         }
                     }
                     if (showClosed) {
-                        items(closed, key = {
-                            it.id.toString()
-                        }) { list -> ListRow(list, Modifier.animateItem()) { graph.navigator.push(Route.TaskList(list.id)) } }
+                        items(closed, key = { it.id.toString() }) { list ->
+                            ListRow(list, index.path(list.spaceId).takeIf { list.spaceId != id }, Modifier.animateItem()) {
+                                nav.push(Route.TaskList(list.id))
+                            }
+                        }
                     }
                 }
             }
         }
     }
-    if (newSubSpace) {
-        NameDialog(stringResource(Res.string.space_new_sub), onDismiss = {
-            newSubSpace = false
-        }, onConfirm = model::createSubSpace)
-    }
-    if (newList) {
+    if (creating) {
         NewListDialog(
-            templates = lists.valueOrNull.orEmpty().filter { it.isTemplate && it.archivedAt == null },
-            onDismiss = { newList = false },
+            kind = kind,
+            templates =
+                lists.valueOrNull
+                    ?.get(id)
+                    .orEmpty()
+                    .filter { it.isTemplate && it.archivedAt == null && it.kind == kind },
+            onDismiss = { creating = false },
             onCreate = model::createList,
         )
     }
@@ -423,6 +511,8 @@ private fun NavRow(
 @Composable
 private fun ListRow(
     list: TaskListDto,
+    /** Where the list lives, when that is not the space being shown. */
+    location: String?,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -434,7 +524,7 @@ private fun ListRow(
             TaskListStatus.CANCELLED -> stringResource(Res.string.list_status_CANCELLED)
             TaskListStatus.ACTIVE -> null
         }
-    val subtitleText = listOfNotNull(period, status).joinToString(" · ")
+    val subtitleText = listOfNotNull(location, period, status).joinToString(" · ")
     NavRow(
         if (list.kind == TaskListKind.PROJECT) PmsIcons.Event else PmsIcons.Section,
         list.name,
@@ -492,12 +582,12 @@ fun NameDialog(
 
 @Composable
 private fun NewListDialog(
+    kind: TaskListKind,
     templates: List<TaskListDto>,
     onDismiss: () -> Unit,
     onCreate: (CreateTaskListRequest) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    var kind by remember { mutableStateOf(TaskListKind.SECTION) }
     var start by remember { mutableStateOf<LocalDate?>(null) }
     var end by remember { mutableStateOf<LocalDate?>(null) }
     var template by remember { mutableStateOf<TaskListDto?>(null) }
@@ -520,30 +610,9 @@ private fun NewListDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.list_new)) },
+        title = { Text(stringResource(if (kind == TaskListKind.PROJECT) Res.string.project_new else Res.string.section_new)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TaskListKind.entries.forEach { option ->
-                        FilterChip(
-                            selected = kind == option,
-                            onClick = { kind = option },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        if (option ==
-                                            TaskListKind.SECTION
-                                        ) {
-                                            Res.string.list_kind_section
-                                        } else {
-                                            Res.string.list_kind_project
-                                        },
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                }
                 Text(
                     stringResource(
                         if (kind ==

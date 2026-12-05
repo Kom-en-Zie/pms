@@ -61,6 +61,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.account.AccountScreen
 import nl.komenzie.pms.app.data.LocalGraph
+import nl.komenzie.pms.app.data.valueOrNull
 import nl.komenzie.pms.app.designsystem.Badge
 import nl.komenzie.pms.app.designsystem.Brand
 import nl.komenzie.pms.app.designsystem.EmptyState
@@ -85,17 +86,25 @@ import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.navigation.Tab
 import nl.komenzie.pms.app.notifications.NotificationsPanel
 import nl.komenzie.pms.app.resources.Res
-import nl.komenzie.pms.app.resources.app_name
 import nl.komenzie.pms.app.resources.nav_account
-import nl.komenzie.pms.app.resources.nav_my_tasks
+import nl.komenzie.pms.app.resources.nav_home
+import nl.komenzie.pms.app.resources.nav_my_work
 import nl.komenzie.pms.app.resources.nav_notifications
-import nl.komenzie.pms.app.resources.nav_work
-import nl.komenzie.pms.app.resources.org_name
+import nl.komenzie.pms.app.resources.nav_projects
+import nl.komenzie.pms.app.resources.nav_sections
+import nl.komenzie.pms.app.resources.nav_settings
 import nl.komenzie.pms.app.resources.task_select_hint
-import nl.komenzie.pms.app.spaces.SpaceScreen
-import nl.komenzie.pms.app.spaces.SpacesScreen
+import nl.komenzie.pms.app.spaces.ListsScreen
+import nl.komenzie.pms.app.spaces.SpaceHomeScreen
+import nl.komenzie.pms.app.spaces.SpaceSwitcher
+import nl.komenzie.pms.app.spaces.spacesResource
 import nl.komenzie.pms.app.tasks.TaskScreen
+import nl.komenzie.pms.shared.access.PermissionLevel
+import nl.komenzie.pms.shared.api.WellKnownIds
+import nl.komenzie.pms.shared.list.TaskListKind
+import nl.komenzie.pms.shared.space.SpaceDto
 import org.jetbrains.compose.resources.stringResource
+import kotlin.uuid.Uuid
 
 /** Wide enough to show a list and a task side by side. */
 @Composable
@@ -123,7 +132,21 @@ fun AppShell(onLogout: () -> Unit) {
         }
     }
 
-    val wide = isWide()
+    // Everything is shown for one space, picked with the switcher in the bar; Instellingen only
+    // for those who manage it.
+    val spacesModel = rememberModel { spacesResource(graph, it) }
+    val spacesLoad by spacesModel.state.collectAsState()
+    val spaces = spacesLoad.valueOrNull
+    val canManage = spaces?.firstOrNull { it.id == nav.space }?.myPermission == PermissionLevel.MANAGE
+    LaunchedEffect(spaces, nav.space) {
+        // The space was deleted or access to it was taken away.
+        if (spaces != null && spaces.none { it.id == nav.space }) nav.selectSpace(WellKnownIds.GLOBAL_SPACE, Tab.HOME)
+    }
+    LaunchedEffect(spaces, nav.space, nav.tab) {
+        if (spaces != null && nav.tab == Tab.SETTINGS && !canManage) nav.select(Tab.HOME)
+    }
+    val tabs = listOf(Tab.HOME, Tab.SECTIONS, Tab.PROJECTS, Tab.MY_WORK) + if (canManage) listOf(Tab.SETTINGS) else emptyList()
+
     // Notifications are a flyout, not a page: docked beside the screen when there is room (like a
     // task beside its list), otherwise sliding in over it.
     var notificationsOpen by rememberSaveable { mutableStateOf(false) }
@@ -133,8 +156,24 @@ fun AppShell(onLogout: () -> Unit) {
         if (!docked) notificationsOpen = false
         nav.select(tab)
     }
+    val selectSpace = { id: Uuid ->
+        if (!docked) notificationsOpen = false
+        nav.selectSpace(id)
+    }
+    val bar =
+        NavBarState(
+            spaces = spaces.orEmpty(),
+            space = nav.space,
+            tabs = tabs,
+            current = nav.tab,
+            unread = unread,
+            notificationsOpen = notificationsOpen,
+            onSelectSpace = selectSpace,
+            onSelectTab = selectTab,
+            onToggleNotifications = { notificationsOpen = !notificationsOpen },
+        )
     Column(Modifier.fillMaxSize().background(PmsTheme.colors.background)) {
-        if (wide) TopNavigation(nav.tab, unread, notificationsOpen, selectTab) { notificationsOpen = !notificationsOpen }
+        TopNavigation(bar, withTabs = docked)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { Screens(onLogout) }
@@ -183,34 +222,53 @@ fun AppShell(onLogout: () -> Unit) {
             }
             ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
         }
-        if (!wide) BottomNavigation(nav.tab, unread, notificationsOpen, selectTab) { notificationsOpen = !notificationsOpen }
+        if (!docked) BottomNavigation(bar)
     }
 }
+
+/** What the navigation bars show and do. */
+private class NavBarState(
+    val spaces: List<SpaceDto>,
+    val space: Uuid,
+    val tabs: List<Tab>,
+    val current: Tab,
+    val unread: Int,
+    val notificationsOpen: Boolean,
+    val onSelectSpace: (Uuid) -> Unit,
+    val onSelectTab: (Tab) -> Unit,
+    val onToggleNotifications: () -> Unit,
+)
 
 private val Tab.icon
     get() =
         when (this) {
-            Tab.WORK -> PmsIcons.Work
-            Tab.MY_TASKS -> PmsIcons.Tasks
+            Tab.HOME -> PmsIcons.Home
+            Tab.SECTIONS -> PmsIcons.Section
+            Tab.PROJECTS -> PmsIcons.Event
+            Tab.MY_WORK -> PmsIcons.Tasks
+            Tab.SETTINGS -> PmsIcons.Settings
             Tab.ACCOUNT -> PmsIcons.Account
         }
 
 private val Tab.label
     get() =
         when (this) {
-            Tab.WORK -> Res.string.nav_work
-            Tab.MY_TASKS -> Res.string.nav_my_tasks
+            Tab.HOME -> Res.string.nav_home
+            Tab.SECTIONS -> Res.string.nav_sections
+            Tab.PROJECTS -> Res.string.nav_projects
+            Tab.MY_WORK -> Res.string.nav_my_work
+            Tab.SETTINGS -> Res.string.nav_settings
             Tab.ACCOUNT -> Res.string.nav_account
         }
 
-/** Tractie's navigation bar: the brand, the main destinations as text, utilities as icons on the right. */
+/**
+ * Tractie's navigation bar, always black: the space switcher ("PMS | space"), the tabs as text
+ * when there is room ([withTabs]), and the bell and account on the right.
+ */
 @Composable
 private fun TopNavigation(
-    current: Tab,
-    unread: Int,
-    notificationsOpen: Boolean,
-    onSelect: (Tab) -> Unit,
-    onToggleNotifications: () -> Unit,
+    bar: NavBarState,
+    withTabs: Boolean,
 ) {
     val colors = PmsTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
@@ -220,39 +278,27 @@ private fun TopNavigation(
                 .background(colors.inverseBackground)
                 .drawBehind { drawRect(colors.inverseBorder, Offset(0f, size.height - 1.dp.toPx())) }
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .height(64.dp)
-                .padding(horizontal = Space.L),
+                .height(if (withTabs) 64.dp else 56.dp)
+                .padding(horizontal = if (withTabs) Space.L else Space.S),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier
-                    .fillMaxHeight()
-                    .clickable(role = Role.Button) { onSelect(Tab.WORK) }
-                    .padding(horizontal = Space.S),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(Res.string.app_name), style = PmsTheme.type.heading, modifier = Modifier.gradientContent())
-                Box(
-                    Modifier
-                        .padding(horizontal = Space.M)
-                        .width(1.dp)
-                        .height(24.dp)
-                        .background(colors.inverseBorder),
-                )
-                Text(stringResource(Res.string.org_name), style = PmsTheme.type.bodySmall, color = colors.inverseSubtle)
-            }
-            Spacer(Modifier.width(Space.XL))
-            listOf(Tab.WORK, Tab.MY_TASKS).forEach { tab ->
-                NavItem(selected = current == tab, onClick = { onSelect(tab) }) {
-                    Text(stringResource(tab.label), style = if (current == tab) PmsTheme.type.button else PmsTheme.type.body)
+            SpaceSwitcher(bar.spaces, bar.space, modal = !withTabs, onSelect = bar.onSelectSpace, modifier = Modifier.fillMaxHeight())
+            if (withTabs) {
+                Spacer(Modifier.width(Space.L))
+                bar.tabs.forEach { tab ->
+                    val selected = bar.current == tab
+                    NavItem(selected = selected, onClick = { bar.onSelectTab(tab) }, horizontalPadding = Space.M) {
+                        Text(stringResource(tab.label), style = if (selected) PmsTheme.type.button else PmsTheme.type.body, maxLines = 1)
+                    }
                 }
             }
             Spacer(Modifier.weight(1f))
-            NavItem(selected = notificationsOpen, onClick = onToggleNotifications, horizontalPadding = Space.M) {
-                BellIcon(unread, stringResource(Res.string.nav_notifications), highlight = if (notificationsOpen) 1f else 0f)
+            NavItem(selected = bar.notificationsOpen, onClick = bar.onToggleNotifications, horizontalPadding = Space.M) {
+                BellIcon(bar.unread, stringResource(Res.string.nav_notifications), highlight = if (bar.notificationsOpen) 1f else 0f)
             }
-            NavItem(selected = current == Tab.ACCOUNT, onClick = { onSelect(Tab.ACCOUNT) }, horizontalPadding = Space.M) {
-                Icon(Tab.ACCOUNT.icon, stringResource(Tab.ACCOUNT.label), Modifier.gradientContent(if (current == Tab.ACCOUNT) 1f else 0f))
+            val account = bar.current == Tab.ACCOUNT
+            NavItem(selected = account, onClick = { bar.onSelectTab(Tab.ACCOUNT) }, horizontalPadding = Space.M) {
+                Icon(Tab.ACCOUNT.icon, stringResource(Tab.ACCOUNT.label), Modifier.gradientContent(if (account) 1f else 0f))
             }
         }
     }
@@ -297,18 +343,9 @@ private fun NavItem(
     }
 }
 
-/**
- * The bottom bar on phones: icons with labels; the selected one in the gradient with a bar on top.
- * The bell opens the notifications flyout over the screen.
- */
+/** The tabs at the bottom on narrower screens, within thumb reach: icons with labels. */
 @Composable
-private fun BottomNavigation(
-    current: Tab,
-    unread: Int,
-    notificationsOpen: Boolean,
-    onSelect: (Tab) -> Unit,
-    onToggleNotifications: () -> Unit,
-) {
+private fun BottomNavigation(bar: NavBarState) {
     val colors = PmsTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
         Row(
@@ -318,17 +355,10 @@ private fun BottomNavigation(
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .height(64.dp),
         ) {
-            BottomItem(current == Tab.WORK && !notificationsOpen, stringResource(Tab.WORK.label), { onSelect(Tab.WORK) }) {
-                Icon(Tab.WORK.icon, null, Modifier.gradientContent(it))
-            }
-            BottomItem(current == Tab.MY_TASKS && !notificationsOpen, stringResource(Tab.MY_TASKS.label), { onSelect(Tab.MY_TASKS) }) {
-                Icon(Tab.MY_TASKS.icon, null, Modifier.gradientContent(it))
-            }
-            BottomItem(notificationsOpen, stringResource(Res.string.nav_notifications), onToggleNotifications) {
-                BellIcon(unread, null, it)
-            }
-            BottomItem(current == Tab.ACCOUNT && !notificationsOpen, stringResource(Tab.ACCOUNT.label), { onSelect(Tab.ACCOUNT) }) {
-                Icon(Tab.ACCOUNT.icon, null, Modifier.gradientContent(it))
+            bar.tabs.forEach { tab ->
+                BottomItem(bar.current == tab, stringResource(tab.label), { bar.onSelectTab(tab) }) {
+                    Icon(tab.icon, null, Modifier.gradientContent(it))
+                }
             }
         }
     }
@@ -424,12 +454,13 @@ private fun RouteScreen(
     onLogout: () -> Unit,
 ) {
     when (route) {
-        Route.Spaces -> SpacesScreen()
-        is Route.Space -> SpaceScreen(route.id)
+        is Route.Home -> SpaceHomeScreen(route.space)
+        is Route.Sections -> ListsScreen(route.space, TaskListKind.SECTION)
+        is Route.Projects -> ListsScreen(route.space, TaskListKind.PROJECT)
+        is Route.MyWork -> MyTasksScreen(route.space)
         is Route.ManageSpace -> ManageSpaceScreen(route.id)
         is Route.TaskList -> TaskListScreen(route.id, selectedTask = null)
         is Route.Task -> TaskScreen(route.id, inPane = false)
-        Route.MyTasks -> MyTasksScreen()
         Route.Account -> AccountScreen(onLogout)
     }
 }

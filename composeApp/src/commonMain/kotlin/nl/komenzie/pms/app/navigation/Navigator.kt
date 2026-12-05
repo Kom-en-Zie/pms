@@ -5,20 +5,36 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import nl.komenzie.pms.app.platform.AppHistory
+import nl.komenzie.pms.shared.api.WellKnownIds
 import kotlin.uuid.Uuid
 
 /** A screen of the app. Its [location] is the path shown in the browser (`#/tasks/<id>`). */
 sealed interface Route {
     val location: String
 
-    data object Spaces : Route {
-        override val location = "/spaces"
+    /** A space's start page; for the global space, all of Kom en Zie. */
+    data class Home(
+        val space: Uuid,
+    ) : Route {
+        override val location = "/spaces/$space"
     }
 
-    data class Space(
-        val id: Uuid,
+    data class Sections(
+        val space: Uuid,
     ) : Route {
-        override val location = "/spaces/$id"
+        override val location = "/spaces/$space/secties"
+    }
+
+    data class Projects(
+        val space: Uuid,
+    ) : Route {
+        override val location = "/spaces/$space/projecten"
+    }
+
+    data class MyWork(
+        val space: Uuid,
+    ) : Route {
+        override val location = "/spaces/$space/mijn-werk"
     }
 
     data class ManageSpace(
@@ -39,10 +55,6 @@ sealed interface Route {
         override val location = "/tasks/$id"
     }
 
-    data object MyTasks : Route {
-        override val location = "/mijn-taken"
-    }
-
     data object Account : Route {
         override val location = "/account"
     }
@@ -53,11 +65,14 @@ sealed interface Route {
 
             fun id(i: Int) = parts.getOrNull(i)?.let { Uuid.parseOrNull(it) }
             return when (parts.firstOrNull()) {
-                "spaces" -> {
-                    when {
-                        parts.size == 1 -> Spaces
-                        parts.getOrNull(2) == "beheer" -> id(1)?.let(::ManageSpace)
-                        else -> id(1)?.let(::Space)
+                "", "spaces" -> {
+                    val space = id(1) ?: WellKnownIds.GLOBAL_SPACE
+                    when (parts.getOrNull(2)) {
+                        "secties" -> Sections(space)
+                        "projecten" -> Projects(space)
+                        "mijn-werk" -> MyWork(space)
+                        "beheer" -> ManageSpace(space)
+                        else -> Home(space)
                     }
                 }
 
@@ -69,8 +84,9 @@ sealed interface Route {
                     id(1)?.let(::Task)
                 }
 
+                // Older links.
                 "mijn-taken" -> {
-                    MyTasks
+                    MyWork(WellKnownIds.GLOBAL_SPACE)
                 }
 
                 "account" -> {
@@ -85,17 +101,52 @@ sealed interface Route {
     }
 }
 
-/** The top-level destinations, each with its own back stack. */
-enum class Tab(
-    val root: Route,
-) {
-    WORK(Route.Spaces),
-    MY_TASKS(Route.MyTasks),
-    ACCOUNT(Route.Account),
+/** The space a tab's start page shows, if [this] is one. */
+val Route.spaceOfPage: Uuid?
+    get() =
+        when (this) {
+            is Route.Home -> space
+            is Route.Sections -> space
+            is Route.Projects -> space
+            is Route.MyWork -> space
+            is Route.ManageSpace -> id
+            else -> null
+        }
+
+/** The tabs of the navigation bar, each with its own back stack, for the selected space. */
+enum class Tab {
+    HOME,
+    SECTIONS,
+    PROJECTS,
+    MY_WORK,
+    SETTINGS,
+
+    /** Not in the bar: opened with the account button. */
+    ACCOUNT,
     ;
 
+    fun root(space: Uuid): Route =
+        when (this) {
+            HOME -> Route.Home(space)
+            SECTIONS -> Route.Sections(space)
+            PROJECTS -> Route.Projects(space)
+            MY_WORK -> Route.MyWork(space)
+            SETTINGS -> Route.ManageSpace(space)
+            ACCOUNT -> Route.Account
+        }
+
     companion object {
-        fun of(root: Route) = entries.firstOrNull { it.root == root }
+        /** The tab whose start page [route] is. */
+        fun of(route: Route): Tab? =
+            when (route) {
+                is Route.Home -> HOME
+                is Route.Sections -> SECTIONS
+                is Route.Projects -> PROJECTS
+                is Route.MyWork -> MY_WORK
+                is Route.ManageSpace -> SETTINGS
+                Route.Account -> ACCOUNT
+                else -> null
+            }
     }
 }
 
@@ -106,9 +157,13 @@ enum class Tab(
 class Navigator(
     private val history: AppHistory?,
 ) {
-    private val stacks = mutableStateMapOf<Tab, List<Route>>().apply { Tab.entries.forEach { put(it, listOf(it.root)) } }
+    /** The space everything is shown for; the global space shows all of Kom en Zie. */
+    var space by mutableStateOf(WellKnownIds.GLOBAL_SPACE)
+        private set
 
-    var tab by mutableStateOf(Tab.WORK)
+    private val stacks = mutableStateMapOf<Tab, List<Route>>()
+
+    var tab by mutableStateOf(Tab.HOME)
         private set
 
     val stack: List<Route> get() = stacks.getValue(tab)
@@ -120,11 +175,29 @@ class Navigator(
         private set
 
     init {
+        resetStacks()
         history?.let { h ->
             Route.parse(h.currentLocation)?.let(::openDeepLink)
             h.replace(current.location)
             h.onLocationChanged { location -> onHistory(location) }
         }
+    }
+
+    private fun resetStacks() {
+        Tab.entries.forEach { stacks[it] = listOf(it.root(space)) }
+    }
+
+    /** Shows another space: every tab starts again at that space's page, on [target] (by default the current tab). */
+    fun selectSpace(
+        id: Uuid,
+        target: Tab = tab.takeIf { it != Tab.ACCOUNT } ?: Tab.HOME,
+    ) {
+        if (id == space && target == tab && stack.size == 1) return
+        forward = true
+        space = id
+        resetStacks()
+        tab = target
+        history?.push(current.location)
     }
 
     fun push(route: Route) {
@@ -151,8 +224,8 @@ class Navigator(
         if (target == tab) {
             // Tapping the current tab again goes back to its start.
             if (stack.size > 1) {
-                stacks[tab] = listOf(tab.root)
-                history?.push(tab.root.location)
+                stacks[tab] = listOf(tab.root(space))
+                history?.push(current.location)
             }
             return
         }
@@ -166,8 +239,16 @@ class Navigator(
     }
 
     private fun onHistory(location: String) {
-        val route = Route.parse(location) ?: Tab.WORK.root
+        val route = Route.parse(location) ?: Tab.HOME.root(space)
         Tab.of(route)?.let { rootTab ->
+            val pageSpace = route.spaceOfPage
+            if (pageSpace != null && pageSpace != space) {
+                forward = false
+                space = pageSpace
+                resetStacks()
+                tab = rootTab
+                return
+            }
             if (rootTab != tab) {
                 forward = false
                 tab = rootTab
@@ -182,9 +263,13 @@ class Navigator(
     private fun openDeepLink(route: Route) {
         val rootTab = Tab.of(route)
         if (rootTab != null) {
+            route.spaceOfPage?.let {
+                space = it
+                resetStacks()
+            }
             tab = rootTab
         } else {
-            stacks[Tab.WORK] = listOf(Tab.WORK.root, route)
+            stacks[Tab.HOME] = listOf(Tab.HOME.root(space), route)
         }
     }
 }

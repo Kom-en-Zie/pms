@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,6 +28,7 @@ import kotlinx.datetime.plus
 import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
+import nl.komenzie.pms.app.data.valueOrNull
 import nl.komenzie.pms.app.designsystem.Checkbox
 import nl.komenzie.pms.app.designsystem.EmptyState
 import nl.komenzie.pms.app.designsystem.HorizontalDivider
@@ -49,10 +51,13 @@ import nl.komenzie.pms.app.resources.group_overdue
 import nl.komenzie.pms.app.resources.group_today
 import nl.komenzie.pms.app.resources.group_week
 import nl.komenzie.pms.app.resources.my_tasks_empty
-import nl.komenzie.pms.app.resources.nav_my_tasks
+import nl.komenzie.pms.app.resources.nav_my_work
 import nl.komenzie.pms.app.shell.rememberModel
 import nl.komenzie.pms.app.spaces.LiveIndicator
+import nl.komenzie.pms.app.spaces.SpaceIndex
+import nl.komenzie.pms.app.spaces.spacesResource
 import nl.komenzie.pms.shared.api.ApiPaths
+import nl.komenzie.pms.shared.api.WellKnownIds
 import nl.komenzie.pms.shared.live.EntityType
 import nl.komenzie.pms.shared.task.ChangeStageRequest
 import nl.komenzie.pms.shared.task.MyTaskDto
@@ -62,12 +67,14 @@ import nl.komenzie.pms.shared.workflow.StageDto
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 private class MyTasksModel(
     val graph: AppGraph,
     scope: CoroutineScope,
 ) {
     val tasks = Resource(graph, scope, "my-tasks") { graph.api.get<List<MyTaskDto>>(ApiPaths.MY_TASKS + "?includeCompleted=true") }
+    val spaces = spacesResource(graph, scope)
 
     init {
         scope.launch { graph.changes(EntityType.TASK, EntityType.SPACE_GRANT).collect { tasks.refresh() } }
@@ -112,13 +119,26 @@ private class MyTasksModel(
     }
 }
 
+/** The user's tasks in a space and its sub-spaces; in the global space, all of them. */
 @Composable
-fun MyTasksScreen() {
+fun MyTasksScreen(space: Uuid) {
     val graph = LocalGraph.current
     val model = rememberModel { MyTasksModel(graph, it) }
     val load by model.tasks.state.collectAsState()
-    Scaffold(topBar = { PmsCenteredTopBar(stringResource(Res.string.nav_my_tasks), actions = { LiveIndicator() }) }) { padding ->
-        LoadContent(load, model.tasks::refresh, Modifier.padding(padding)) { all ->
+    val spaces by model.spaces.state.collectAsState()
+    val inSpace =
+        remember(space, spaces) {
+            if (space ==
+                WellKnownIds.GLOBAL_SPACE
+            ) {
+                null
+            } else {
+                SpaceIndex(spaces.valueOrNull.orEmpty()).subtree(space).mapTo(HashSet()) { it.id }
+            }
+        }
+    Scaffold(topBar = { PmsCenteredTopBar(stringResource(Res.string.nav_my_work), actions = { LiveIndicator() }) }) { padding ->
+        LoadContent(load, model.tasks::refresh, Modifier.padding(padding)) { everything ->
+            val all = if (inSpace == null) everything else everything.filter { it.spaceId in inSpace }
             val today = today()
             val week = today.plus(DatePeriod(days = 7))
             val (done, open) = all.partition { it.task.completedAt != null }

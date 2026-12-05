@@ -55,8 +55,20 @@
     <string name="error_network">Geen verbinding met de server. Probeer het opnieuw.</string>
 
     <!-- Navigation -->
-    <string name="nav_work">Werk</string>
-    <string name="nav_my_tasks">Mijn taken</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_sections">Secties</string>
+    <string name="nav_projects">Projecten</string>
+    <string name="nav_my_work">Mijn werk</string>
+    <string name="nav_settings">Instellingen</string>
+    <string name="space_switch">Space kiezen</string>
+    <string name="section_new">Nieuwe sectie</string>
+    <string name="project_new">Nieuw project</string>
+    <string name="sections_empty">Nog geen secties.</string>
+    <string name="projects_empty">Nog geen projecten.</string>
+    <string name="lists_global_hint">Kies een space om er een te maken.</string>
+    <string name="home_current_projects">Lopende projecten</string>
+    <string name="home_show_all">Alles bekijken</string>
+    <string name="space_tile_counts">Secties: %1$d · Projecten: %2$d</string>
     <string name="nav_notifications">Meldingen</string>
     <string name="nav_account">Account</string>
 
@@ -81,10 +93,6 @@
     <string name="space_projects">Projecten</string>
     <string name="space_closed_projects">Afgeronde projecten</string>
     <string name="space_no_lists">Nog geen secties of projecten.</string>
-    <string name="space_manage">Beheren</string>
-    <string name="list_new">Nieuwe lijst</string>
-    <string name="list_kind_section">Sectie</string>
-    <string name="list_kind_project">Project</string>
     <string name="list_kind_section_hint">Blijvend, zonder einddatum (bijv. Reparaties)</string>
     <string name="list_kind_project_hint">Werk dat afloopt (bijv. Kerst 2026)</string>
     <string name="list_start">Start</string>
@@ -210,12 +218,11 @@
     <string name="account_user_active">Actief</string>
 
     <!-- Manage a space -->
-    <string name="manage_title">%1$s beheren</string>
     <string name="manage_general">Algemeen</string>
     <string name="manage_access">Toegang</string>
     <string name="manage_workflows">Workflows</string>
     <string name="manage_properties">Eigenschappen</string>
-    <string name="manage_settings">Instellingen</string>
+    <string name="manage_settings">Standaarden</string>
     <string name="manage_files">Verwijderde bestanden</string>
     <string name="manage_archive_space">Space archiveren</string>
     <string name="manage_delete_space">Space verwijderen</string>

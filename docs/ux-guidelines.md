@@ -29,17 +29,25 @@ look like a phone.
 
 | Width class | Breakpoint | Typical device | Layout |
 |-------------|------------|----------------|--------|
-| Compact     | < 600 dp   | Phone (portrait) | Single pane, **navigation bar at the bottom** |
-| Medium      | 600–839 dp | Tablet, foldable, small window | Single pane, **navigation bar at the top** |
-| Expanded+   | ≥ 840 dp   | Desktop, large tablet | **List-detail** two panes, navigation bar at the top |
+| Compact     | < 600 dp   | Phone (portrait) | Single pane; tabs in a **bottom bar** |
+| Medium      | 600–839 dp | Tablet, foldable, small window | Single pane; tabs in a **bottom bar** |
+| Expanded+   | ≥ 840 dp   | Desktop, large tablet | **List-detail** two panes; tabs in the **top bar** |
 
-- `AppShell` places the black navigation bar (Tractie's navigation bar in Kom en Zie's colours)
-  at the top or bottom by width.
+- **Everything is shown for one space**, picked with the switcher at the top left ("PMS | space
+  name", or "Kom en Zie" for the global space). On wide screens it opens a dropdown with the
+  nested tree of spaces, on narrower ones a full-screen modal. The global space shows all of
+  Kom en Zie.
+- The tabs are the pages of that space: **Home** (sub-spaces, running projects, sections),
+  **Secties**, **Projecten**, **Mijn werk** and **Instellingen** (only for those who manage the
+  space). Lists and "Mijn werk" include the sub-spaces, grouped per space.
+- The bar (Tractie's navigation bar in Kom en Zie's colours) is black and always at the top, with
+  the switcher, the bell and the account button. `AppShell` puts the tabs in it on expanded
+  widths, and in a black bottom bar (within thumb reach) below that.
 - **Notifications are a flyout** (Tractie's side panel), opened with the bell. On expanded widths
   it docks beside the screen like a task beside its list, so opening a notification shows its task
   in the main area while the list stays. On narrower windows it slides in over the screen and closes
   when a notification is opened.
-- Keep **3 to 5 top-level destinations**.
+- Keep **3 to 5 tabs**.
 - On large screens, use the space for **more context** (list + detail side by side), not for
   stretched forms. Limit text and form content to a readable width (about 600–700 dp).
 - Design every screen at **360 × 640 dp** first. It must work there without horizontal scrolling.

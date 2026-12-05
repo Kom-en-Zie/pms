@@ -423,25 +423,28 @@ fun SidePanel(
     val colors = PmsTheme.colors
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Column(
-        modifier
-            .background(colors.elevated1)
-            .onEscape(onClose)
-            .focusRequester(focus)
-            .focusable(),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .drawBehind { drawRect(colors.borderSubtle, Offset(0f, size.height - 1.dp.toPx())) }
-                .padding(start = Space.L, end = Space.XS),
-            verticalAlignment = Alignment.CenterVertically,
+    // The panel sets its own content colour: it may be opened from the black navigation bar.
+    CompositionLocalProvider(LocalContentColor provides colors.content) {
+        Column(
+            modifier
+                .background(colors.elevated1)
+                .onEscape(onClose)
+                .focusRequester(focus)
+                .focusable(),
         ) {
-            Text(title, style = PmsTheme.type.heading, color = colors.contentEmphasis, modifier = Modifier.weight(1f), maxLines = 1)
-            actions()
-            IconButton(onClick = onClose) { Icon(PmsIcons.Close, stringResource(Res.string.action_close)) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .drawBehind { drawRect(colors.borderSubtle, Offset(0f, size.height - 1.dp.toPx())) }
+                    .padding(start = Space.L, end = Space.XS),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, style = PmsTheme.type.heading, color = colors.contentEmphasis, modifier = Modifier.weight(1f), maxLines = 1)
+                actions()
+                IconButton(onClick = onClose) { Icon(PmsIcons.Close, stringResource(Res.string.action_close)) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }
 }
