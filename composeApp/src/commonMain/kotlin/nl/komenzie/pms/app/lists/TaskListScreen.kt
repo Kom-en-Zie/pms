@@ -65,7 +65,8 @@ fun TaskListScreen(
             PmsTopBar(
                 title = current?.name ?: "",
                 subtitle = current?.let { listSubtitle(it) },
-                onBack = graph.navigator::back,
+                // Leaves the list, also when a task is open beside it (the task has its own back arrow).
+                onBack = { graph.navigator.leave(Route.TaskList(id)) },
             ) {
                 IconButton(onClick = { board = !board }) {
                     Icon(
@@ -84,7 +85,7 @@ fun TaskListScreen(
                         onRename = { renaming = true },
                         onArchive = {
                             model.update(UpdateTaskListRequest(archived = true))
-                            graph.navigator.back()
+                            graph.navigator.leave(Route.TaskList(id))
                         },
                         onDelete = { deleting = true },
                     )

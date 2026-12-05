@@ -44,7 +44,8 @@ interface AppHistory {
 
     fun replace(location: String)
 
-    fun back()
+    /** Goes [steps] entries back, as one move (one location change). */
+    fun back(steps: Int = 1)
 
     /** Called when the user goes back or forward with the platform's controls. */
     fun onLocationChanged(listener: (String) -> Unit)

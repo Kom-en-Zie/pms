@@ -85,8 +85,8 @@ private object BrowserPlatform : Platform {
                 window.history.replaceState(null, "", "#$location")
             }
 
-            override fun back() {
-                window.history.back()
+            override fun back(steps: Int) {
+                window.history.go(-steps)
             }
 
             override fun onLocationChanged(listener: (String) -> Unit) {

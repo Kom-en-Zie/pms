@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.Resource
+import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.spaces.spacesResource
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.list.TaskListDto
@@ -138,6 +139,6 @@ class TaskListModel(
     fun delete() =
         graph.launchAttempt {
             graph.api.call("DELETE", ApiPaths.list(id))
-            graph.navigator.back()
+            graph.navigator.leave(Route.TaskList(id))
         }
 }
