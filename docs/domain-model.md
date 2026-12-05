@@ -191,6 +191,10 @@ Mentioned people who can see the task get a `comment.mentioned` notification and
 it. Editing a comment only notifies people who weren't mentioned before. Mentions are read from
 the text when needed; they are not stored separately.
 
+`task_comment_read` keeps, per person and task, up to when they have read the comments. Other
+people's comments after that are unread: the dot on a task's conversation. It is private to each
+person, so changing it publishes no live update.
+
 ## History, live updates and notifications
 
 - `activity`: human-readable history per space/list/task (`ActivityTypes` in `:shared`). Types are

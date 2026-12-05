@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.komenzie.pms.activity.ActivityService
 import nl.komenzie.pms.attachment.TaskAttachmentService
+import nl.komenzie.pms.comment.CommentReadService
 import nl.komenzie.pms.comment.CommentService
 import nl.komenzie.pms.common.api.created
 import nl.komenzie.pms.common.persistence.toJava
@@ -26,6 +27,7 @@ import nl.komenzie.pms.shared.activity.ActivityDto
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.attachment.TaskAttachmentDto
 import nl.komenzie.pms.shared.comment.CommentDto
+import nl.komenzie.pms.shared.comment.CommentsReadDto
 import nl.komenzie.pms.shared.comment.CreateCommentRequest
 import nl.komenzie.pms.shared.link.CreateExternalLinkRequest
 import nl.komenzie.pms.shared.link.ExternalLinkDto
@@ -54,6 +56,7 @@ class TaskResource(
     private val taskProperties: TaskPropertyService,
     private val relations: TaskRelationService,
     private val comments: CommentService,
+    private val commentReads: CommentReadService,
     private val taskAttachments: TaskAttachmentService,
     private val links: ExternalLinkService,
     private val activity: ActivityService,
@@ -177,6 +180,21 @@ class TaskResource(
         @PathParam("id") id: UUID,
         request: CreateCommentRequest,
     ): Response = created(comments.create(id, request, currentUser.caller()))
+
+    /** Up to when the caller has read the comments (the unread dot). */
+    @GET
+    @Path("{id}/comments/read")
+    fun commentsRead(
+        @PathParam("id") id: UUID,
+    ): CommentsReadDto = commentReads.get(id, currentUser.caller())
+
+    /** Marks the comments read up to the newest one seen. Only moves forward. */
+    @PUT
+    @Path("{id}/comments/read")
+    fun markCommentsRead(
+        @PathParam("id") id: UUID,
+        request: CommentsReadDto,
+    ): CommentsReadDto = commentReads.markRead(id, request, currentUser.caller())
 
     /** People who can be @-mentioned on this task (they can see it), filtered by name. */
     @GET

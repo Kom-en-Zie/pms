@@ -20,6 +20,7 @@ import nl.komenzie.pms.app.designsystem.theme.Space
 fun Scaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     floatingActionButton: (@Composable () -> Unit)? = null,
     containerColor: Color = PmsTheme.colors.background,
     content: @Composable (PaddingValues) -> Unit,
@@ -30,6 +31,7 @@ fun Scaffold(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 content(PaddingValues(bottom = if (floatingActionButton != null) 80.dp else 0.dp))
             }
+            bottomBar()
         }
         if (floatingActionButton != null) {
             Box(Modifier.align(Alignment.BottomEnd).padding(Space.L)) { floatingActionButton() }

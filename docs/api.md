@@ -120,6 +120,7 @@ A workflow always keeps a `NOT_STARTED` and a `DONE` stage.
 | GET · POST | `/tasks/{id}/relations` | VIEW · EDIT (+ VIEW on the other task) | Relations (`BLOCKS`, `RELATES_TO`, `DUPLICATES`) |
 | DELETE | `/tasks/{id}/relations/{relationId}` | EDIT | Remove |
 | GET · POST | `/tasks/{id}/comments` | VIEW · COMMENT | Comments (AsciiDoc, may @-mention people) |
+| GET · PUT | `/tasks/{id}/comments/read` | VIEW | Up to when the caller has read the comments (`readUpTo`); PUT moves it forward to the newest comment seen, never back or past now |
 | GET | `/tasks/{id}/mentionable?q=` | VIEW | People who can be @-mentioned here (they can see the task) |
 | GET | `/tasks/{id}/attachments` | VIEW | The attachments section: every file and where it is used |
 | POST | `/tasks/{id}/attachments` | EDIT | Upload into the section (multipart field `file`) |

@@ -199,6 +199,9 @@ object ApiPaths {
 
     fun taskComments(id: Uuid) = "${task(id)}/comments"
 
+    /** GET, PUT: up to when the caller has read the comments (the unread dot). */
+    fun taskCommentsRead(id: Uuid) = "${taskComments(id)}/read"
+
     /** GET: people who can be @-mentioned on this task (they can see it). */
     fun taskMentionable(id: Uuid) = "${task(id)}/mentionable"
 

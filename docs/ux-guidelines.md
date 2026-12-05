@@ -47,6 +47,12 @@ look like a phone.
   it docks beside the screen like a task beside its list, so opening a notification shows its task
   in the main area while the list stays. On narrower windows it slides in over the screen and closes
   when a notification is opened.
+- **A task's conversation** (comments, with its history folded in between) is its own pane. With
+  800 dp or more for the task, it sits beside the task at the right; beside a list, the task's
+  pane doubles to make room, as far as the list keeps 360 dp. With less room, a sticky footer
+  shows the start of the newest comment or change and when it was, with a dot for unread
+  comments, and opens the conversation sliding in from the right: within the pane beside a list,
+  or as a screen of its own on phones (so the back button closes it).
 - Keep **3 to 5 tabs**.
 - On large screens, use the space for **more context** (list + detail side by side), not for
   stretched forms. Limit text and form content to a readable width (about 600–700 dp).

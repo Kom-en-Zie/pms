@@ -1,4 +1,4 @@
-package nl.komenzie.pms.app.tasks.comments
+package nl.komenzie.pms.app.tasks.conversation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

@@ -149,7 +149,9 @@
     <string name="task_comment_edited">bewerkt</string>
     <string name="task_comment_deleted">Reactie verwijderd</string>
     <string name="task_comment_reply">Reageren</string>
-    <string name="task_activity">Geschiedenis</string>
+    <string name="conversation_open">Reacties openen</string>
+    <string name="conversation_unread">Ongelezen reacties</string>
+    <string name="history_changes">%1$d wijzigingen</string>
     <string name="task_watch">Volgen</string>
     <string name="task_unwatch">Niet meer volgen</string>
     <string name="task_archive">Taak archiveren</string>

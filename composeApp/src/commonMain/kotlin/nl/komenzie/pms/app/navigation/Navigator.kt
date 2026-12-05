@@ -168,8 +168,9 @@ class Navigator(
             }
             tab = rootTab
         } else {
-            // A reload or link: the screen below has no entry in the browser's history.
-            stacks[Tab.HOME] = listOf(Tab.HOME.root(space), route)
+            // A reload or link: the screens below have no entry in the browser's history.
+            val below = if (route is Route.TaskComments) listOf(Route.Task(route.id)) else emptyList()
+            stacks[Tab.HOME] = listOf(Tab.HOME.root(space)) + below + route
         }
     }
 }

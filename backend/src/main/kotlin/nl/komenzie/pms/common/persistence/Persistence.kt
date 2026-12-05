@@ -26,6 +26,7 @@ import org.hibernate.type.descriptor.java.JavaType
 import org.hibernate.type.format.FormatMapper
 import java.time.Instant
 import java.util.UUID
+import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
@@ -96,6 +97,8 @@ class RawJsonFormatMapper : FormatMapper {
 }
 
 fun Instant.toShared(): kotlin.time.Instant = toKotlinInstant()
+
+fun kotlin.time.Instant.toJava(): Instant = toJavaInstant()
 
 fun java.time.LocalDate.toShared(): kotlinx.datetime.LocalDate = toKotlinLocalDate()
 

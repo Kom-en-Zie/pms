@@ -50,6 +50,13 @@ sealed interface Route {
         override val location = "/tasks/$id"
     }
 
+    /** A task's comments and history as a screen of their own; on wide screens they are beside the task. */
+    data class TaskComments(
+        val id: Uuid,
+    ) : Route {
+        override val location = "/tasks/$id/reacties"
+    }
+
     data object Account : Route {
         override val location = "/account"
     }
@@ -76,7 +83,7 @@ sealed interface Route {
                 }
 
                 "tasks" -> {
-                    id(1)?.let(::Task)
+                    id(1)?.let { if (parts.getOrNull(2) == "reacties") TaskComments(it) else Task(it) }
                 }
 
                 // Older links.
