@@ -69,6 +69,7 @@ system administrator.
 | GET · POST | `/spaces/{id}/lists?includeArchived&includeTemplates` | VIEW · EDIT | Sections and projects / create one (optionally from a template) |
 | GET · POST | `/spaces/{id}/views` | VIEW · EDIT (VIEW for private) | Saved views of the space |
 | POST | `/spaces/{id}/attachments` | EDIT | Upload a file (multipart field `file`) |
+| GET | `/spaces/{id}/attachments/deleted` | EDIT | Deleted files that can still be restored (managers: all; others: their own) |
 | GET | `/spaces/{id}/activity?before&limit` | VIEW | History, newest first |
 
 ## Workflows and properties
@@ -118,7 +119,8 @@ A workflow always keeps a `NOT_STARTED` and a `DONE` stage.
 | PUT · DELETE | `/tasks/{id}/properties/{propertyId}` | EDIT | Set (body: a `PropertyValue`) / clear |
 | GET · POST | `/tasks/{id}/relations` | VIEW · EDIT (+ VIEW on the other task) | Relations (`BLOCKS`, `RELATES_TO`, `DUPLICATES`) |
 | DELETE | `/tasks/{id}/relations/{relationId}` | EDIT | Remove |
-| GET · POST | `/tasks/{id}/comments` | VIEW · COMMENT | Comments (AsciiDoc) |
+| GET · POST | `/tasks/{id}/comments` | VIEW · COMMENT | Comments (AsciiDoc, may @-mention people) |
+| GET | `/tasks/{id}/mentionable?q=` | VIEW | People who can be @-mentioned here (they can see the task) |
 | GET | `/tasks/{id}/attachments` | VIEW | The attachments section: every file and where it is used |
 | POST | `/tasks/{id}/attachments` | EDIT | Upload into the section (multipart field `file`) |
 | DELETE | `/tasks/{id}/attachments/{attachmentId}` | EDIT | Remove a direct upload from the section |
@@ -133,9 +135,25 @@ A workflow always keeps a `NOT_STARTED` and a `DONE` stage.
 | DELETE | `/comments/{id}` | author or MANAGE | Soft delete (stays as "deleted" in its thread) |
 | GET | `/attachments/{id}` | VIEW on its space | Metadata |
 | GET | `/attachments/{id}/content` | VIEW on its space | The file. Inline only for images, PDF, audio/video and plain text; everything else downloads. `ETag` = SHA-256 |
-| DELETE | `/attachments/{id}` | uploader (EDIT) or MANAGE | Remove everywhere; bytes are purged after 30 days |
+| DELETE | `/attachments/{id}` | uploader (EDIT) or MANAGE | Hide everywhere; restorable for 30 days, then purged |
+| POST | `/attachments/{id}/restore` | uploader (EDIT) or MANAGE | Bring a deleted file back everywhere it was used |
 | PATCH · DELETE | `/views/{id}` | owner (private) or EDIT (shared) | Change / delete a saved view |
 | DELETE | `/links/{id}` | EDIT | Remove an external link |
+
+## Notifications
+
+`GET /me/notifications` lists them. Types (`NotificationTypes` in `:shared`):
+
+| Type | Who gets it |
+|------|-------------|
+| `task.assigned` | the new assignee |
+| `task.stage_changed` | watchers, when someone moves the task to another stage (not for bulk remaps such as a workflow switch) |
+| `comment.added` | watchers, when someone comments |
+| `comment.mentioned` | people @-mentioned in a new or edited comment, if they can see the task (instead of `comment.added`) |
+
+Nobody is notified about their own actions. To mute types, store them in the personal setting
+`notifications.muted_types`, e.g. `PUT /me/settings/notifications.muted_types` with
+`["task.stage_changed"]`. Assignees, commenters and mentioned people automatically watch a task.
 
 Files are limited to 50 MiB (`pms.attachments.max-size`). They are stored in
 `pms.attachments.storage-dir` (the `attachments` volume in Docker); back it up together with the

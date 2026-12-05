@@ -24,6 +24,7 @@
   switch), tasks (subtasks, moving, stages, assignees, watchers, values, relations), comments,
   file upload/download with storage, activity, notifications, saved views, external links, users
   and groups
+- ✅ @-mentions in comments, stage-change notifications (mutable per type), restoring deleted files
 - Design system and app shell: adaptive navigation (`NavigationSuiteScaffold`), routing,
   error/loading patterns
 - Screens per feature, AsciiDoc rendering in the client

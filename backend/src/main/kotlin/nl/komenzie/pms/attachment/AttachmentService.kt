@@ -12,9 +12,11 @@ import nl.komenzie.pms.common.persistence.toShared
 import nl.komenzie.pms.common.security.Caller
 import nl.komenzie.pms.list.TaskListEntity
 import nl.komenzie.pms.live.ChangePublisher
+import nl.komenzie.pms.live.Housekeeping
 import nl.komenzie.pms.shared.access.PermissionLevel
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.attachment.AttachmentDto
+import nl.komenzie.pms.shared.attachment.DeletedAttachmentDto
 import nl.komenzie.pms.shared.attachment.TaskAttachmentDto
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
@@ -87,17 +89,86 @@ class AttachmentService(
         caller: Caller,
     ) {
         val attachment = load(id, caller)
+        requireUploaderOrManager(attachment, caller, "Only the uploader or a manager can delete this file")
+        // Hidden, not removed: the places it is used stay recorded, so a restore puts it back.
+        attachment.deletedAt = Instant.now()
+        attachment.deletedBy = caller.userId
+        db.flush()
+        changes.publish(EntityType.ATTACHMENT, id, ChangeOperation.DELETED, attachment.spaceId, caller.userId)
+        publishTasksUsing(id, caller)
+    }
+
+    /**
+     * Brings a deleted file back, everywhere it was used, until housekeeping purges it
+     * ([Housekeeping.DELETED_ATTACHMENT_RETENTION]). The uploader (with EDIT) or someone with
+     * MANAGE may do this. Restoring a file that isn't deleted does nothing.
+     */
+    @Transactional
+    fun restore(
+        id: UUID,
+        caller: Caller,
+    ): AttachmentDto {
+        val attachment = AttachmentEntity.findById(id) ?: throw NotFoundProblem("attachment.not_found")
+        guards.space(attachment.spaceId, caller, PermissionLevel.VIEW)
+        if (attachment.deletedAt == null) return attachment.toDto()
+        requireUploaderOrManager(attachment, caller, "Only the uploader or a manager can restore this file")
+        attachment.deletedAt = null
+        attachment.deletedBy = null
+        db.flush()
+        changes.publish(
+            EntityType.ATTACHMENT,
+            id,
+            ChangeOperation.CREATED,
+            attachment.spaceId,
+            caller.userId,
+            PmsJson.encodeToJsonElement(AttachmentDto.serializer(), attachment.toDto()),
+        )
+        publishTasksUsing(id, caller)
+        return attachment.toDto()
+    }
+
+    /**
+     * Deleted files of a space that can still be restored, newest first. Managers see all of
+     * them; others with EDIT see the ones they uploaded.
+     */
+    @Transactional
+    fun deletedInSpace(
+        spaceId: UUID,
+        caller: Caller,
+    ): List<DeletedAttachmentDto> {
+        guards.space(spaceId, caller, PermissionLevel.EDIT)
+        val manager = guards.level(spaceId, caller)?.includes(PermissionLevel.MANAGE) == true
+        return AttachmentEntity
+            .list("spaceId = ?1 and deletedAt is not null order by deletedAt desc", spaceId)
+            .filter { manager || it.uploadedBy == caller.userId }
+            .map {
+                DeletedAttachmentDto(
+                    attachment = it.toDto(),
+                    deletedAt = it.deletedAt!!.toShared(),
+                    deletedBy = it.deletedBy?.toShared(),
+                    purgeAfter = it.deletedAt!!.plus(Housekeeping.DELETED_ATTACHMENT_RETENTION).toShared(),
+                )
+            }
+    }
+
+    private fun requireUploaderOrManager(
+        attachment: AttachmentEntity,
+        caller: Caller,
+        message: String,
+    ) {
         val level = guards.level(attachment.spaceId, caller)
         val allowed =
             (attachment.uploadedBy == caller.userId && level?.includes(PermissionLevel.EDIT) == true) ||
                 level?.includes(PermissionLevel.MANAGE) == true
-        if (!allowed) throw ForbiddenProblem("attachment.not_uploader", "Only the uploader or a manager can delete this file")
-        attachment.deletedAt = Instant.now()
-        val tasks = TaskAttachmentEntity.list("attachmentId", id).map { it.taskId }.distinct()
-        TaskAttachmentEntity.delete("attachmentId", id)
-        db.flush()
-        changes.publish(EntityType.ATTACHMENT, id, ChangeOperation.DELETED, attachment.spaceId, caller.userId)
-        tasks.forEach { taskId ->
+        if (!allowed) throw ForbiddenProblem("attachment.not_uploader", message)
+    }
+
+    /** Tasks that show the file in their attachments section need to refresh. */
+    private fun publishTasksUsing(
+        attachmentId: UUID,
+        caller: Caller,
+    ) {
+        TaskAttachmentEntity.list("attachmentId", attachmentId).map { it.taskId }.distinct().forEach { taskId ->
             TaskEntity.findById(taskId)?.let {
                 changes.publish(
                     EntityType.TASK,

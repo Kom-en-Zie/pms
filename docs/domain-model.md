@@ -169,12 +169,29 @@ all attachments of a task is a single query. References to unknown files are ign
 Downloading a file requires `VIEW` on the space it was uploaded in (`attachment.space_id`).
 Referencing a file never grants access to it.
 
+Deleting a file **hides** it (`deleted_at`, `deleted_by`) but keeps its `task_attachment` rows, so
+restoring it brings it back everywhere it was used, even if the text that references it was
+edited in the meantime. After 30 days housekeeping removes the bytes and the row for good.
+
+### Mentions
+
+Comments can @-mention people with `mention:<user-id>[Name]` (`Mentions` in `:shared`):
+
+```asciidoc
+Kun jij hiernaar kijken, mention:0193a6e2-7c1d-7b8e-9f00-3c4d5e6f7a8b[Anna]?
+```
+
+Mentioned people who can see the task get a `comment.mentioned` notification and start watching
+it. Editing a comment only notifies people who weren't mentioned before. Mentions are read from
+the text when needed; they are not stored separately.
+
 ## History, live updates and notifications
 
 - `activity`: human-readable history per space/list/task (`ActivityTypes` in `:shared`). Types are
   open-ended strings, so new kinds need no migration.
 - `change_event`: the feed behind live updates (ADR [0011](adr/0011-live-updates-over-websockets.md)).
-- `notification`: per-user notifications (assigned, mentioned, ...).
+- `notification`: per-user notifications: assigned, stage changed, comment added, mentioned
+  ([api](api.md#notifications)). Users can mute types in their settings.
 - `external_link`: links from a list or task to something outside PMS, e.g. the Planning Center
   Services plan or Calendar event a project is for.
 - `saved_view`: saved list/board/calendar views with filters, per space or list, private or shared.

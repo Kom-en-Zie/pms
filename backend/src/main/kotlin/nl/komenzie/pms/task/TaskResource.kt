@@ -36,6 +36,7 @@ import nl.komenzie.pms.shared.task.MoveTaskRequest
 import nl.komenzie.pms.shared.task.TaskDto
 import nl.komenzie.pms.shared.task.TaskRelationDto
 import nl.komenzie.pms.shared.task.UpdateTaskRequest
+import nl.komenzie.pms.shared.user.UserDto
 import nl.komenzie.pms.space.Guards
 import org.jboss.resteasy.reactive.RestForm
 import org.jboss.resteasy.reactive.multipart.FileUpload
@@ -171,6 +172,14 @@ class TaskResource(
         @PathParam("id") id: UUID,
         request: CreateCommentRequest,
     ): Response = created(comments.create(id, request, currentUser.caller()))
+
+    /** People who can be @-mentioned on this task (they can see it), filtered by name. */
+    @GET
+    @Path("{id}/mentionable")
+    fun mentionable(
+        @PathParam("id") id: UUID,
+        @QueryParam("q") query: String?,
+    ): List<UserDto> = comments.mentionable(id, query, currentUser.caller())
 
     /** The attachments section: every file the task uses, and where. */
     @GET

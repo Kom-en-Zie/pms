@@ -105,6 +105,8 @@ object ApiPaths {
 
     fun spaceAttachments(id: Uuid) = "${space(id)}/attachments"
 
+    fun spaceDeletedAttachments(id: Uuid) = "${spaceAttachments(id)}/deleted"
+
     fun spaceActivity(id: Uuid) = "${space(id)}/activity"
 
     // --- Workflows ----------------------------------------------------------------------------
@@ -194,6 +196,9 @@ object ApiPaths {
 
     fun taskComments(id: Uuid) = "${task(id)}/comments"
 
+    /** GET: people who can be @-mentioned on this task (they can see it). */
+    fun taskMentionable(id: Uuid) = "${task(id)}/mentionable"
+
     fun taskAttachments(id: Uuid) = "${task(id)}/attachments"
 
     fun taskAttachment(
@@ -211,6 +216,8 @@ object ApiPaths {
     fun attachment(id: Uuid) = "$ATTACHMENTS/$id"
 
     fun attachmentContent(id: Uuid) = "${attachment(id)}/content"
+
+    fun attachmentRestore(id: Uuid) = "${attachment(id)}/restore"
 
     fun view(id: Uuid) = "$VIEWS/$id"
 

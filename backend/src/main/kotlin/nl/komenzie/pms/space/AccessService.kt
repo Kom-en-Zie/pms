@@ -16,6 +16,7 @@ import nl.komenzie.pms.shared.access.Principal
 import nl.komenzie.pms.shared.access.PrincipalType
 import nl.komenzie.pms.shared.space.SpaceNode
 import nl.komenzie.pms.shared.space.SpaceTree
+import nl.komenzie.pms.user.AppUserEntity
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -104,6 +105,21 @@ class AccessService {
         if (id !in snapshot.tree) return false
         val levels = snapshot.resolver.levels(subject)
         return snapshot.tree.subtree(id).any { it in levels }
+    }
+
+    /** Active users who can see the space (system administrators included). */
+    @Transactional
+    fun usersWhoCanView(spaceId: UUID): Set<UUID> {
+        val snapshot = snapshot()
+        val id = spaceId.toShared()
+        if (id !in snapshot.tree) return emptySet()
+        val groups = DirectoryGroupMemberEntity.listAll().groupBy({ it.id.userId!! }, { it.id.groupId!!.toShared() })
+        return AppUserEntity
+            .list("isActive", true)
+            .filter { user ->
+                val subject = AccessSubject(user.id.toShared(), groups[user.id].orEmpty().toSet(), user.isAdmin)
+                snapshot.resolver.levelIn(id, subject) != null
+            }.mapTo(HashSet()) { it.id }
     }
 
     /** The space and its ancestors, from GLOBAL down: where definitions usable here can live. */

@@ -2,7 +2,9 @@ package nl.komenzie.pms.user
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import nl.komenzie.pms.common.error.ConflictProblem
 import nl.komenzie.pms.common.error.NotFoundProblem
 import nl.komenzie.pms.common.error.ValidationProblem
@@ -14,6 +16,8 @@ import nl.komenzie.pms.live.ChangePublisher
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
+import nl.komenzie.pms.shared.notification.NotificationSettings
+import nl.komenzie.pms.shared.notification.NotificationTypes
 import nl.komenzie.pms.shared.user.SessionDto
 import nl.komenzie.pms.shared.user.UpdateUserRequest
 import nl.komenzie.pms.shared.user.UserAccountDto
@@ -88,6 +92,12 @@ class AccountService(
     ): Map<String, JsonElement> {
         if (!KEY.matches(key) || key.length > 100) throw ValidationProblem(listOf(ValidationError("key", ValidationError.INVALID_FORMAT)))
         if (value.toString().length > 10_000) throw ValidationProblem(listOf(ValidationError("value", ValidationError.TOO_LONG)))
+        if (key == NotificationSettings.MUTED_TYPES) {
+            val types = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+            if (types == null || types.any { it !in NotificationTypes.all }) {
+                throw ValidationProblem(listOf(ValidationError("value", ValidationError.INVALID_VALUE)))
+            }
+        }
         val setting =
             UserSettingEntity.findById(UserSettingId(userId, key))
                 ?: UserSettingEntity().also {

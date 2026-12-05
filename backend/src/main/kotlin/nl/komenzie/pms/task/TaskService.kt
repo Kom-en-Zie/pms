@@ -21,7 +21,6 @@ import nl.komenzie.pms.common.security.Caller
 import nl.komenzie.pms.list.TaskListEntity
 import nl.komenzie.pms.live.ChangePublisher
 import nl.komenzie.pms.notification.NotificationService
-import nl.komenzie.pms.notification.NotificationTypes
 import nl.komenzie.pms.property.ListPropertyEntity
 import nl.komenzie.pms.property.PropertyValueChecker
 import nl.komenzie.pms.shared.access.PermissionLevel
@@ -30,6 +29,7 @@ import nl.komenzie.pms.shared.api.Placement
 import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
+import nl.komenzie.pms.shared.notification.NotificationTypes
 import nl.komenzie.pms.shared.property.EffectiveProperties
 import nl.komenzie.pms.shared.property.PropertyValue
 import nl.komenzie.pms.shared.task.CreateRelationRequest
@@ -295,6 +295,19 @@ class TaskService(
                 put("to", stage.id.toString())
             },
         )
+        // Watchers hear about deliberate stage changes. Bulk remaps (moving a list to another
+        // workflow, deleting a stage) don't notify, to avoid a flood of notifications.
+        val data =
+            buildJsonObject {
+                put("title", task.title)
+                put("fromStageId", from.toString())
+                put("toStageId", stage.id.toString())
+                put("stageName", stage.name)
+                put("category", stage.category.name)
+            }
+        TaskWatcherEntity.list("id.taskId", id).forEach { watcher ->
+            notifications.notify(watcher.id.userId!!, NotificationTypes.TASK_STAGE_CHANGED, caller.userId, list.spaceId, id, data)
+        }
         return publish(task, list.spaceId, ChangeOperation.UPDATED, caller)
     }
 

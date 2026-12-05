@@ -6,6 +6,7 @@ import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.HeaderParam
 import jakarta.ws.rs.PATCH
+import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
@@ -70,12 +71,19 @@ class AttachmentResource(
         return builder.build()
     }
 
-    /** Removes the file everywhere it is used (uploader with EDIT, or MANAGE). */
+    /** Removes the file everywhere it is used (uploader with EDIT, or MANAGE). Restorable for 30 days. */
     @DELETE
     @Path("{id}")
     fun delete(
         @PathParam("id") id: UUID,
     ) = attachments.delete(id, currentUser.caller())
+
+    /** Brings a deleted file back everywhere it was used (uploader with EDIT, or MANAGE). */
+    @POST
+    @Path("{id}/restore")
+    fun restore(
+        @PathParam("id") id: UUID,
+    ): AttachmentDto = attachments.restore(id, currentUser.caller())
 
     companion object {
         private val INLINE_TYPES =

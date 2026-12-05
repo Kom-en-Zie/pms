@@ -40,9 +40,11 @@ class TaskAttachmentIndexer {
                 properties = properties,
             )
         // References to files that don't exist (anymore) are ignored rather than failing the edit.
+        // Deleted-but-restorable files keep their rows (hidden when reading), so a restore brings
+        // them back everywhere they are used.
         val ids = computed.map { it.attachmentId.toJava() }.toSet()
         val existingFiles =
-            if (ids.isEmpty()) emptySet() else AttachmentEntity.list("id in ?1 and deletedAt is null", ids).mapTo(HashSet()) { it.id }
+            if (ids.isEmpty()) emptySet() else AttachmentEntity.list("id in ?1", ids).mapTo(HashSet()) { it.id }
         val wanted = computed.filterTo(HashSet()) { it.attachmentId.toJava() in existingFiles }
 
         val current = existing.associateBy { TaskAttachmentRef(it.attachmentId.toShared(), it.usage()) }

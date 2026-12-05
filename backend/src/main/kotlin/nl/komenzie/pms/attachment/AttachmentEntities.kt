@@ -37,6 +37,7 @@ class AttachmentEntity : PanacheEntityBase {
     var uploadedBy: UUID? = null
     var createdAt: Instant = Instant.now()
     var deletedAt: Instant? = null
+    var deletedBy: UUID? = null
 }
 
 /** One place where a task uses an attachment. Maintained by [TaskAttachmentIndexer]. */

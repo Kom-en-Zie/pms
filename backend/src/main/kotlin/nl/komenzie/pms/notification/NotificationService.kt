@@ -3,6 +3,8 @@ package nl.komenzie.pms.notification
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import nl.komenzie.pms.common.error.NotFoundProblem
 import nl.komenzie.pms.common.persistence.asJsonObject
 import nl.komenzie.pms.common.persistence.toShared
@@ -11,17 +13,11 @@ import nl.komenzie.pms.shared.api.PmsJson
 import nl.komenzie.pms.shared.live.ChangeOperation
 import nl.komenzie.pms.shared.live.EntityType
 import nl.komenzie.pms.shared.notification.NotificationDto
+import nl.komenzie.pms.shared.notification.NotificationSettings
+import nl.komenzie.pms.user.UserSettingEntity
+import nl.komenzie.pms.user.UserSettingId
 import java.time.Instant
 import java.util.UUID
-
-/** Known notification types. */
-object NotificationTypes {
-    /** data: `title` */
-    const val TASK_ASSIGNED = "task.assigned"
-
-    /** data: `title`, `commentId` */
-    const val COMMENT_ADDED = "comment.added"
-}
 
 @ApplicationScoped
 class NotificationService(
@@ -37,7 +33,7 @@ class NotificationService(
         taskId: UUID?,
         data: JsonObject = JsonObject(emptyMap()),
     ) {
-        if (userId == actorId) return
+        if (userId == actorId || type in mutedTypes(userId)) return
         val notification =
             NotificationEntity().also {
                 it.userId = userId
@@ -57,6 +53,18 @@ class NotificationService(
             data = PmsJson.encodeToJsonElement(NotificationDto.serializer(), notification.toDto()),
             audienceUserId = userId,
         )
+    }
+
+    /** The types the user muted in their settings ([NotificationSettings.MUTED_TYPES]). */
+    private fun mutedTypes(userId: UUID): Set<String> {
+        val raw = UserSettingEntity.findById(UserSettingId(userId, NotificationSettings.MUTED_TYPES))?.value ?: return emptySet()
+        return runCatching {
+            PmsJson
+                .parseToJsonElement(
+                    raw,
+                ).jsonArray
+                .mapTo(HashSet()) { it.jsonPrimitive.content }
+        }.getOrDefault(emptySet())
     }
 
     @Transactional

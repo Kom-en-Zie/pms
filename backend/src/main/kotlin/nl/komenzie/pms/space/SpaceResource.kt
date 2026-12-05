@@ -28,6 +28,7 @@ import nl.komenzie.pms.shared.access.SpaceGrantDto
 import nl.komenzie.pms.shared.access.UpdateGrantRequest
 import nl.komenzie.pms.shared.activity.ActivityDto
 import nl.komenzie.pms.shared.api.ApiPaths
+import nl.komenzie.pms.shared.attachment.DeletedAttachmentDto
 import nl.komenzie.pms.shared.list.CreateTaskListRequest
 import nl.komenzie.pms.shared.list.TaskListDto
 import nl.komenzie.pms.shared.property.CreatePropertyRequest
@@ -225,6 +226,13 @@ class SpaceResource(
         @PathParam("id") id: UUID,
         @RestForm("file") file: FileUpload?,
     ): Response = created(attachments.upload(id, file, currentUser.caller()))
+
+    /** Deleted files that can still be restored (managers: all; others with EDIT: their own). */
+    @GET
+    @Path("{id}/attachments/deleted")
+    fun deletedAttachments(
+        @PathParam("id") id: UUID,
+    ): List<DeletedAttachmentDto> = attachments.deletedInSpace(id, currentUser.caller())
 
     @GET
     @Path("{id}/activity")

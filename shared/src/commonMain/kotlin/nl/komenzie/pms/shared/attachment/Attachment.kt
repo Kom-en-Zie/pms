@@ -121,3 +121,13 @@ object TaskAttachmentIndex {
             }
         }
 }
+
+/** A deleted file that can still be restored (`GET /spaces/{id}/attachments/deleted`). */
+@Serializable
+data class DeletedAttachmentDto(
+    val attachment: AttachmentDto,
+    val deletedAt: Instant,
+    val deletedBy: Uuid? = null,
+    /** After this moment the file is gone for good. */
+    val purgeAfter: Instant,
+)
