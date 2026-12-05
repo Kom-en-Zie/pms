@@ -26,13 +26,9 @@ interface AuthConfig {
     }
 
     interface DevLogin {
-        /** Offer "log in as developer-admin". On in dev and test mode only. */
+        /** Offer "log in as developer-admin". On in dev and test mode; never in production mode. */
         @WithDefault("false")
         fun enabled(): Boolean
-
-        /** Second key needed to enable the development login in production mode. */
-        @WithDefault("false")
-        fun allowInProduction(): Boolean
     }
 
     interface PlanningCenter {

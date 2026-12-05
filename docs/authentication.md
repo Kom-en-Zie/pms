@@ -43,13 +43,14 @@ a system administrator.
 
 | Property | dev / test | prod |
 |----------|------------|------|
-| `pms.auth.dev-login.enabled` | `true` | `PMS_DEV_LOGIN_ENABLED`, default `false` |
-| `pms.auth.dev-login.allow-in-production` | n/a | `PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION`, default `false` |
+| `pms.auth.dev-login.enabled` | `true` | never |
 
-In production mode (the Docker image), the backend **refuses to start** with the development login
-enabled unless `allow-in-production` is also `true`. To try the Docker stack on your own machine
-with the button, set both in `.env`, together with `PMS_SECURE_COOKIE=false` (plain http). Never do
-this on a server others can reach.
+Production mode (the Docker image) has **no development login**, not even on localhost. The
+backend refuses to start when `pms.auth.dev-login.enabled` is switched on there (for example with
+`PMS_AUTH_DEV_LOGIN_ENABLED=true`), so the Docker stack needs the Planning Center login.
+
+In dev mode, other devices on your network can use the dev servers, and with them the development
+login (see [development](development.md#option-b-live-development-fast-feedback)).
 
 ## Planning Center login
 

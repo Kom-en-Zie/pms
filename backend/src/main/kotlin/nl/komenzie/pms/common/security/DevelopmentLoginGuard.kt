@@ -6,7 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.event.Observes
 import org.jboss.logging.Logger
 
-/** Refuses to start a production build with the development login, unless explicitly allowed. */
+/** Refuses to start a production build with the development login: there is no way to allow it. */
 @ApplicationScoped
 class DevelopmentLoginGuard(
     private val config: AuthConfig,
@@ -17,15 +17,10 @@ class DevelopmentLoginGuard(
         @Observes event: StartupEvent,
     ) {
         if (!config.devLogin().enabled()) return
-        if (LaunchMode.current() == LaunchMode.NORMAL) {
-            check(config.devLogin().allowInProduction()) {
-                "The development login is enabled in production mode. Anyone could log in as an administrator. " +
-                    "Disable pms.auth.dev-login.enabled, or also set pms.auth.dev-login.allow-in-production=true " +
-                    "if this is a closed test environment."
-            }
-            log.warn("DEVELOPMENT LOGIN IS ENABLED IN PRODUCTION MODE: anyone who can reach PMS can log in as an administrator.")
-        } else {
-            log.info("Development login is enabled (${LaunchMode.current()} mode).")
+        check(LaunchMode.current() != LaunchMode.NORMAL) {
+            "The development login is switched on in production mode, where anyone could log in as an administrator. " +
+                "Remove pms.auth.dev-login.enabled (PMS_AUTH_DEV_LOGIN_ENABLED)."
         }
+        log.info("Development login is enabled (${LaunchMode.current()} mode).")
     }
 }

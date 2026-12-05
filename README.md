@@ -31,7 +31,7 @@ media team.
 | Build    | Gradle 9 (Kotlin DSL, version catalog) · JDK 25 (latest LTS)               |
 
 Clients: **web** for now. **Android and iOS** are planned, using the same Compose code.
-Login: **Planning Center** (OIDC), plus a development login on localhost. See
+Login: **Planning Center** (OIDC), plus a development login when running the dev servers. See
 [authentication](docs/authentication.md).
 
 ## Repository layout

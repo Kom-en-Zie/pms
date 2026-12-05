@@ -42,6 +42,14 @@ Open <http://localhost:8081> and click **"Inloggen als developer-admin"**. Tip: 
 only exists in dev and test mode (see [authentication](authentication.md#development-login)).
 Changes appear live in every open tab or device through the WebSocket at `/api/live`.
 
+Other devices on your network, such as a phone on the same Wi-Fi, can use the dev servers too:
+open the address the dev server prints under "On Your Network" (`http://192.168.x.y:8081`) or
+`http://<computer name>.local:8081`. They get the development login as well, so only do this
+on a network you trust. If macOS asks, allow incoming connections for `node`. The backend
+itself stays on localhost: other devices reach it through the dev server's proxy
+(`composeApp/webpack.config.d/dev-server.js`), which presents their requests to Quarkus as local
+ones, because Quarkus dev mode refuses other host names (DNS rebinding protection).
+
 Useful dev-mode URLs:
 
 - Dev UI: <http://localhost:8080/q/dev-ui>

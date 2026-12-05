@@ -31,8 +31,7 @@ OAuth application.
   memberships with the access token (scopes `openid people services groups`), creates a PMS session
   and drops the OIDC session.
 - **Development login**: `POST /api/auth/dev-login` creates a session for `developer-admin`, a system
-  administrator. Enabled in dev and test mode; production mode refuses to start with it unless a
-  second flag explicitly allows it.
+  administrator. Enabled in dev and test mode only; production mode refuses to start with it.
 - Users are linked to logins through `user_identity` (provider, issuer, subject), so one user can
   have several identities.
 - Proactive authentication is off: only endpoints with security annotations authenticate.
