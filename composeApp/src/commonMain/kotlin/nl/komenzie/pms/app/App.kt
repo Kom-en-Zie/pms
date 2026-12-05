@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -19,6 +18,7 @@ import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Surface
 import nl.komenzie.pms.app.platform.Platform
 import nl.komenzie.pms.app.session.LoadingScreen
 import nl.komenzie.pms.app.session.LoginScreen

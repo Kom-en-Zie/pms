@@ -1,6 +1,6 @@
 # 0004. Web first, with Compose Multiplatform on WebAssembly
 
-- Status: Accepted
+- Status: Accepted; the Material 3 component library is superseded by [0013](0013-own-components-following-tractie.md)
 - Date: 2026-11-25
 
 ## Context

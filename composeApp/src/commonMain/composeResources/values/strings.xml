@@ -1,8 +1,10 @@
 <resources>
     <string name="app_name">PMS</string>
+    <string name="org_name">Kom en Zie</string>
     <string name="app_tagline">Projecten en taken van de technische teams van Kom en Zie</string>
 
     <!-- Login -->
+    <string name="login_title">Inloggen</string>
     <string name="login_planning_center">Inloggen met Planning Center</string>
     <string name="login_developer">Inloggen als %1$s</string>
     <string name="login_developer_hint">Alleen voor ontwikkeling</string>
@@ -23,6 +25,9 @@
     <string name="action_delete">Verwijderen</string>
     <string name="action_edit">Bewerken</string>
     <string name="action_back">Terug</string>
+    <string name="action_close">Sluiten</string>
+    <string name="calendar_previous_month">Vorige maand</string>
+    <string name="calendar_next_month">Volgende maand</string>
     <string name="action_more">Meer</string>
     <string name="action_undo">Ongedaan maken</string>
     <string name="action_open">Openen</string>
@@ -274,6 +279,20 @@
         <item>okt</item>
         <item>nov</item>
         <item>dec</item>
+    </string-array>
+    <string-array name="months">
+        <item>januari</item>
+        <item>februari</item>
+        <item>maart</item>
+        <item>april</item>
+        <item>mei</item>
+        <item>juni</item>
+        <item>juli</item>
+        <item>augustus</item>
+        <item>september</item>
+        <item>oktober</item>
+        <item>november</item>
+        <item>december</item>
     </string-array>
     <string-array name="days">
         <item>maandag</item>

@@ -1,39 +1,16 @@
 package nl.komenzie.pms.app.designsystem
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,15 +32,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
-import nl.komenzie.pms.app.data.Load
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.resources.Res
-import nl.komenzie.pms.app.resources.action_back
-import nl.komenzie.pms.app.resources.action_cancel
-import nl.komenzie.pms.app.resources.action_retry
 import nl.komenzie.pms.app.resources.date_today
 import nl.komenzie.pms.app.resources.date_tomorrow
-import nl.komenzie.pms.app.resources.error_server_unreachable
 import nl.komenzie.pms.app.resources.months_short
 import nl.komenzie.pms.app.resources.priority_HIGH
 import nl.komenzie.pms.app.resources.priority_LOW
@@ -84,113 +54,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-
-/** Text and forms stay readable on wide screens. */
-val ReadableWidth = 760.dp
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PmsTopBar(
-    title: String,
-    onBack: (() -> Unit)? = null,
-    subtitle: String? = null,
-    actions: @Composable () -> Unit = {},
-) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                subtitle?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) { Icon(PmsIcons.Back, stringResource(Res.string.action_back)) }
-            }
-        },
-        actions = { actions() },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PmsCenteredTopBar(
-    title: String,
-    actions: @Composable () -> Unit = {},
-) {
-    CenterAlignedTopAppBar(title = { Text(title) }, actions = { actions() })
-}
-
-/**
- * Shows loading, error or content. Switching is a quick cross-fade; once content is shown, later
- * refreshes update it in place without flashing back to a spinner.
- */
-@Composable
-fun <T> LoadContent(
-    load: Load<T>,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (T) -> Unit,
-) {
-    AnimatedContent(
-        targetState = load,
-        contentKey = { it::class },
-        transitionSpec = { fadeIn(Motion.fast()) togetherWith fadeOut(Motion.fast()) },
-        modifier = modifier,
-    ) { state ->
-        when (state) {
-            Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            is Load.Failed -> ErrorState(onRetry)
-            is Load.Ready -> content(state.value)
-        }
-    }
-}
-
-@Composable
-fun ErrorState(onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(Res.string.error_server_unreachable), textAlign = TextAlign.Center)
-        AccentButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
-    }
-}
-
-@Composable
-fun EmptyState(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 24.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-fun SectionHeader(
-    text: String,
-    modifier: Modifier = Modifier,
-    trailing: @Composable () -> Unit = {},
-) {
-    Row(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-        trailing()
-    }
-}
 
 /** Initials in a coloured circle; the colour is stable per person. */
 @Composable
@@ -221,40 +84,29 @@ fun AvatarStack(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
         names.take(3).forEach { name ->
-            Avatar(name, size, Modifier.border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
+            Avatar(name, size, Modifier.border(2.dp, PmsTheme.colors.background, CircleShape))
         }
     }
 }
 
-/** A stage as a small coloured chip; colour changes animate. */
+/** A stage as a small tag with its colour; colour changes animate. */
 @Composable
 fun StageChip(
     stage: StageDto?,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val base = stage?.let { stageColor(it.color, it.category) } ?: MaterialTheme.colorScheme.outline
-    val color by animateColorAsState(base, Motion.fast())
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.16f),
-        contentColor = color,
-        modifier = modifier.clip(RoundedCornerShape(50)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-    ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-            Text(stage?.name ?: "…", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
-        }
-    }
+    val color = stage?.let { stageColor(it.color, it.category) } ?: PmsTheme.colors.borderInput
+    Tag(stage?.name ?: "…", color, modifier, onClick)
 }
 
 @Composable
 fun priorityColor(priority: TaskPriority): Color =
     when (priority) {
-        TaskPriority.URGENT -> Color(0xFFE53935)
-        TaskPriority.HIGH -> Color(0xFFFB8C00)
-        TaskPriority.NORMAL -> MaterialTheme.colorScheme.primary
-        TaskPriority.LOW -> MaterialTheme.colorScheme.outline
+        TaskPriority.URGENT -> PmsTheme.colors.error
+        TaskPriority.HIGH -> PmsTheme.colors.warning
+        TaskPriority.NORMAL -> PmsTheme.colors.contentEmphasis
+        TaskPriority.LOW -> PmsTheme.colors.contentSubtle
     }
 
 @Composable
@@ -299,8 +151,8 @@ fun DueDate(
     val overdue = !done && date < today()
     Text(
         formatDate(date),
-        style = MaterialTheme.typography.labelMedium,
-        color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = PmsTheme.type.bodySmall,
+        color = if (overdue) PmsTheme.colors.error else PmsTheme.colors.contentSubtle,
     )
 }
 
@@ -323,37 +175,6 @@ fun formatSize(bytes: Long): String =
         bytes < 1024 * 1024 -> "${bytes / 1024} KB"
         else -> "${(bytes * 10 / (1024 * 1024)) / 10.0} MB"
     }
-
-@Composable
-fun ConfirmDialog(
-    title: String,
-    text: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    destructive: Boolean = true,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            val confirm = {
-                onDismiss()
-                onConfirm()
-            }
-            if (destructive) {
-                Button(
-                    onClick = confirm,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                ) { Text(confirmLabel) }
-            } else {
-                AccentButton(onClick = confirm) { Text(confirmLabel) }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-    )
-}
 
 /** An image attachment, loaded once per session and cached. */
 @Composable
@@ -383,11 +204,11 @@ fun AttachmentImage(
         modifier
             .heightIn(max = maxHeight)
             .widthIn(max = ReadableWidth)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(PmsTheme.shapes.medium)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         if (image == null) {
-            Box(Modifier.size(120.dp, 80.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            Box(Modifier.size(120.dp, 80.dp).background(PmsTheme.colors.emphasisSecondary))
         } else {
             if (crop) {
                 Image(image, contentDescription, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())

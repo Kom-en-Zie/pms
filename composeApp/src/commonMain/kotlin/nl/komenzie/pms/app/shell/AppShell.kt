@@ -2,33 +2,33 @@ package nl.komenzie.pms.app.shell
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,7 +36,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.CoroutineScope
@@ -46,12 +51,22 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.account.AccountScreen
 import nl.komenzie.pms.app.data.LocalGraph
-import nl.komenzie.pms.app.designsystem.AccentIndicator
+import nl.komenzie.pms.app.designsystem.Badge
 import nl.komenzie.pms.app.designsystem.Brand
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.LocalContentColor
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.PmsIcons
-import nl.komenzie.pms.app.designsystem.accentOnBlack
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Space
+import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.ToastHost
+import nl.komenzie.pms.app.designsystem.ToastHostState
+import nl.komenzie.pms.app.designsystem.VerticalDivider
+import nl.komenzie.pms.app.designsystem.gradientContent
+import nl.komenzie.pms.app.designsystem.isWide
 import nl.komenzie.pms.app.lists.TaskListScreen
 import nl.komenzie.pms.app.manage.ManageSpaceScreen
 import nl.komenzie.pms.app.mytasks.MyTasksScreen
@@ -59,10 +74,12 @@ import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.navigation.Tab
 import nl.komenzie.pms.app.notifications.NotificationsScreen
 import nl.komenzie.pms.app.resources.Res
+import nl.komenzie.pms.app.resources.app_name
 import nl.komenzie.pms.app.resources.nav_account
 import nl.komenzie.pms.app.resources.nav_my_tasks
 import nl.komenzie.pms.app.resources.nav_notifications
 import nl.komenzie.pms.app.resources.nav_work
+import nl.komenzie.pms.app.resources.org_name
 import nl.komenzie.pms.app.resources.task_select_hint
 import nl.komenzie.pms.app.spaces.SpaceScreen
 import nl.komenzie.pms.app.spaces.SpacesScreen
@@ -75,92 +92,197 @@ fun isExpanded(): Boolean =
     currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
 /**
- * The frame around every screen: bottom bar on phones, rail on wider screens, snackbars, and
- * quick transitions between screens.
+ * The frame around every screen, after Tractie's navigation bar: a black bar at the top on wider
+ * windows, at the bottom (within thumb reach) on phones. Plus toasts and quick transitions.
  */
 @Composable
 fun AppShell(onLogout: () -> Unit) {
     val graph = LocalGraph.current
     val nav = graph.navigator
     val unread by graph.unread.collectAsState()
-    val snackbar = remember { SnackbarHostState() }
+    val toasts = remember { ToastHostState() }
 
     LaunchedEffect(Unit) {
         graph.messages.flow.collect { message ->
             // A new message replaces the current one instead of queueing behind it.
-            snackbar.currentSnackbarData?.dismiss()
+            toasts.current?.dismiss()
             launch {
-                val result =
-                    snackbar.showSnackbar(
-                        message.text,
-                        actionLabel = message.actionLabel,
-                        withDismissAction = message.actionLabel == null,
-                        duration = if (message.actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
-                    )
-                if (result == SnackbarResult.ActionPerformed) message.action?.invoke()
+                if (toasts.show(message.text, message.actionLabel, long = message.actionLabel != null)) message.action?.invoke()
             }
         }
     }
 
-    // Material's indicator is hidden; AccentIndicator draws the accent pill instead (black with a
-    // gradient icon in the light theme, the gradient with a black icon in the dark theme).
-    val selectedIcon = if (accentOnBlack()) Color.White else Brand.OnGradient
-    val itemColors =
-        NavigationSuiteDefaults.itemColors(
-            navigationBarItemColors =
-                NavigationBarItemDefaults.colors(
-                    indicatorColor = Color.Transparent,
-                    selectedIconColor = selectedIcon,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            navigationRailItemColors =
-                NavigationRailItemDefaults.colors(
-                    indicatorColor = Color.Transparent,
-                    selectedIconColor = selectedIcon,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                ),
-        )
-    NavigationSuiteScaffold(
-        navigationSuiteItems = {
-            Tab.entries.forEach { tab ->
-                item(
-                    selected = nav.tab == tab,
-                    onClick = { nav.select(tab) },
-                    colors = itemColors,
-                    icon = {
-                        val icon =
-                            when (tab) {
-                                Tab.WORK -> PmsIcons.Work
-                                Tab.MY_TASKS -> PmsIcons.Tasks
-                                Tab.NOTIFICATIONS -> PmsIcons.Bell
-                                Tab.ACCOUNT -> PmsIcons.Account
-                            }
-                        val indicated = @Composable { AccentIndicator(nav.tab == tab) { Icon(icon, null) } }
-                        if (tab == Tab.NOTIFICATIONS && unread > 0) {
-                            BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { indicated() }
-                        } else {
-                            indicated()
-                        }
-                    },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (tab) {
-                                    Tab.WORK -> Res.string.nav_work
-                                    Tab.MY_TASKS -> Res.string.nav_my_tasks
-                                    Tab.NOTIFICATIONS -> Res.string.nav_notifications
-                                    Tab.ACCOUNT -> Res.string.nav_account
-                                },
-                            ),
-                        )
-                    },
-                )
-            }
-        },
-    ) {
-        Box(Modifier.fillMaxSize()) {
+    val wide = isWide()
+    Column(Modifier.fillMaxSize().background(PmsTheme.colors.background)) {
+        if (wide) TopNavigation(nav.tab, unread, nav::select)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             Screens(onLogout)
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+            ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
+        }
+        if (!wide) BottomNavigation(nav.tab, unread, nav::select)
+    }
+}
+
+private val Tab.icon
+    get() =
+        when (this) {
+            Tab.WORK -> PmsIcons.Work
+            Tab.MY_TASKS -> PmsIcons.Tasks
+            Tab.NOTIFICATIONS -> PmsIcons.Bell
+            Tab.ACCOUNT -> PmsIcons.Account
+        }
+
+private val Tab.label
+    get() =
+        when (this) {
+            Tab.WORK -> Res.string.nav_work
+            Tab.MY_TASKS -> Res.string.nav_my_tasks
+            Tab.NOTIFICATIONS -> Res.string.nav_notifications
+            Tab.ACCOUNT -> Res.string.nav_account
+        }
+
+/** Tractie's navigation bar: the brand, the main destinations as text, utilities as icons on the right. */
+@Composable
+private fun TopNavigation(
+    current: Tab,
+    unread: Int,
+    onSelect: (Tab) -> Unit,
+) {
+    val colors = PmsTheme.colors
+    CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.inverseBackground)
+                .drawBehind { drawRect(colors.inverseBorder, Offset(0f, size.height - 1.dp.toPx())) }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .height(64.dp)
+                .padding(horizontal = Space.L),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier
+                    .fillMaxHeight()
+                    .clickable(role = Role.Button) { onSelect(Tab.WORK) }
+                    .padding(horizontal = Space.S),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(Res.string.app_name), style = PmsTheme.type.heading, modifier = Modifier.gradientContent())
+                Box(
+                    Modifier
+                        .padding(horizontal = Space.M)
+                        .width(1.dp)
+                        .height(24.dp)
+                        .background(colors.inverseBorder),
+                )
+                Text(stringResource(Res.string.org_name), style = PmsTheme.type.bodySmall, color = colors.inverseSubtle)
+            }
+            Spacer(Modifier.width(Space.XL))
+            listOf(Tab.WORK, Tab.MY_TASKS).forEach { tab ->
+                NavItem(selected = current == tab, onClick = { onSelect(tab) }) {
+                    Text(stringResource(tab.label), style = if (current == tab) PmsTheme.type.button else PmsTheme.type.body)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            listOf(Tab.NOTIFICATIONS, Tab.ACCOUNT).forEach { tab ->
+                NavItem(selected = current == tab, onClick = { onSelect(tab) }, horizontalPadding = Space.M) {
+                    Box {
+                        Icon(tab.icon, stringResource(tab.label), Modifier.gradientContent(if (current == tab) 1f else 0f))
+                        if (tab == Tab.NOTIFICATIONS &&
+                            unread > 0
+                        ) {
+                            Badge(unread, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A destination in the top bar: white text, bold with a gradient bar underneath when selected. */
+@Composable
+private fun NavItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    horizontalPadding: Dp = Space.L,
+    content: @Composable () -> Unit,
+) {
+    val colors = PmsTheme.colors
+    val bar by animateFloatAsState(if (selected) 1f else 0f, Motion.fast())
+    CompositionLocalProvider(LocalContentColor provides if (selected) colors.inverseContent else colors.inverseSubtle) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .clickable(role = Role.Tab, onClick = onClick)
+                .drawBehind {
+                    if (bar > 0f) {
+                        val height = 4.dp.toPx()
+                        drawRect(Brand.horizontalGradient, Offset(0f, size.height - height), Size(size.width, height), alpha = bar)
+                    }
+                }.padding(horizontal = horizontalPadding),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
+}
+
+/** The bottom bar on phones: icons with labels; the selected one in the gradient with a bar on top. */
+@Composable
+private fun BottomNavigation(
+    current: Tab,
+    unread: Int,
+    onSelect: (Tab) -> Unit,
+) {
+    val colors = PmsTheme.colors
+    CompositionLocalProvider(LocalContentColor provides colors.inverseContent) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.inverseBackground)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .height(64.dp),
+        ) {
+            Tab.entries.forEach { tab ->
+                val selected = current == tab
+                val bar by animateFloatAsState(if (selected) 1f else 0f, Motion.fast())
+                CompositionLocalProvider(LocalContentColor provides if (selected) colors.inverseContent else colors.inverseSubtle) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(role = Role.Tab) { onSelect(tab) }
+                            .drawBehind {
+                                if (bar > 0f) {
+                                    val width = size.width * 0.5f
+                                    drawRect(
+                                        Brand.horizontalGradient,
+                                        Offset((size.width - width) / 2, 0f),
+                                        Size(width, 3.dp.toPx()),
+                                        alpha = bar,
+                                    )
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box {
+                            Icon(tab.icon, null, Modifier.gradientContent(bar))
+                            if (tab == Tab.NOTIFICATIONS &&
+                                unread > 0
+                            ) {
+                                Badge(unread, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp))
+                            }
+                        }
+                        Spacer(Modifier.height(Space.XS))
+                        Text(
+                            stringResource(tab.label),
+                            style = PmsTheme.type.caption,
+                            fontWeight = if (selected) FontWeight.Bold else null,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -196,7 +318,7 @@ private fun Screens(onLogout: () -> Unit) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { TaskListScreen(main.id, selectedTask = target.detail?.id) }
                 VerticalDivider()
-                Surface(Modifier.width(520.dp).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(Modifier.width(520.dp).fillMaxHeight(), color = PmsTheme.colors.backgroundSunken) {
                     AnimatedContent(
                         targetState = target.detail,
                         transitionSpec = { fadeIn(Motion.fast()) togetherWith fadeOut(Motion.fast()) },

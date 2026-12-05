@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,8 +27,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.data.ApiClient
-import nl.komenzie.pms.app.designsystem.AccentButton
 import nl.komenzie.pms.app.designsystem.Brand
+import nl.komenzie.pms.app.designsystem.Button
+import nl.komenzie.pms.app.designsystem.Card
+import nl.komenzie.pms.app.designsystem.CircularProgressIndicator
+import nl.komenzie.pms.app.designsystem.InlineMessage
+import nl.komenzie.pms.app.designsystem.MessageKind
+import nl.komenzie.pms.app.designsystem.OutlinedButton
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Space
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.platform.Platform
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_retry
@@ -46,6 +50,7 @@ import nl.komenzie.pms.app.resources.login_error_generic
 import nl.komenzie.pms.app.resources.login_error_no_access
 import nl.komenzie.pms.app.resources.login_error_wrong_organization
 import nl.komenzie.pms.app.resources.login_planning_center
+import nl.komenzie.pms.app.resources.login_title
 import nl.komenzie.pms.app.resources.login_unavailable
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.shared.auth.AuthOptionsDto
@@ -121,35 +126,52 @@ fun LoginScreen(
     onPlanningCenter: () -> Unit,
     onDeveloper: () -> Unit,
 ) {
-    CenteredColumn {
-        BrandMark()
-        Text(
-            stringResource(Res.string.app_tagline),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        state.loginError?.let { code ->
-            val message =
-                when (code) {
-                    "wrong_organization" -> Res.string.login_error_wrong_organization
-                    "no_access" -> Res.string.login_error_no_access
-                    else -> Res.string.login_error_generic
+    // Tractie's form pattern: a tile on the sunken page, a bold heading, messages inline.
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PmsTheme.colors.backgroundSunken)
+            .safeContentPadding()
+            .padding(Space.L),
+        contentAlignment = Alignment.Center,
+    ) {
+        Card(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            Column(Modifier.padding(Space.XL), verticalArrangement = Arrangement.spacedBy(Space.L)) {
+                BrandMark()
+                Column(verticalArrangement = Arrangement.spacedBy(Space.XS)) {
+                    Text(stringResource(Res.string.login_title), style = PmsTheme.type.title, color = PmsTheme.colors.contentEmphasis)
+                    Text(stringResource(Res.string.app_tagline), style = PmsTheme.type.bodySmall, color = PmsTheme.colors.contentSubtle)
                 }
-            Text(stringResource(message), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        }
-        if (state.options.planningCenter) {
-            AccentButton(onClick = onPlanningCenter, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(Res.string.login_planning_center))
+                state.loginError?.let { code ->
+                    val message =
+                        when (code) {
+                            "wrong_organization" -> Res.string.login_error_wrong_organization
+                            "no_access" -> Res.string.login_error_no_access
+                            else -> Res.string.login_error_generic
+                        }
+                    InlineMessage(stringResource(message), MessageKind.Error, Modifier.fillMaxWidth())
+                }
+                if (state.options.planningCenter) {
+                    Button(onClick = onPlanningCenter, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(Res.string.login_planning_center))
+                    }
+                }
+                state.options.developmentLogin?.let { dev ->
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.XS)) {
+                        OutlinedButton(onClick = onDeveloper, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(Res.string.login_developer, dev.username))
+                        }
+                        Text(
+                            stringResource(Res.string.login_developer_hint),
+                            style = PmsTheme.type.caption,
+                            color = PmsTheme.colors.contentSubtle,
+                        )
+                    }
+                }
+                if (!state.options.planningCenter && state.options.developmentLogin == null) {
+                    InlineMessage(stringResource(Res.string.login_unavailable), MessageKind.Info, Modifier.fillMaxWidth())
+                }
             }
-        }
-        state.options.developmentLogin?.let { dev ->
-            OutlinedButton(onClick = onDeveloper, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(Res.string.login_developer, dev.username))
-            }
-            Text(stringResource(Res.string.login_developer_hint), style = MaterialTheme.typography.bodySmall)
-        }
-        if (!state.options.planningCenter && state.options.developmentLogin == null) {
-            Text(stringResource(Res.string.login_unavailable), textAlign = TextAlign.Center)
         }
     }
 }
@@ -159,7 +181,7 @@ fun LoginScreen(
 private fun BrandMark() {
     Box(
         Modifier
-            .size(112.dp)
+            .size(72.dp)
             .clip(CircleShape)
             .background(Brand.Black)
             .border(1.dp, Brand.gradient, CircleShape),
@@ -168,10 +190,10 @@ private fun BrandMark() {
         Text(
             stringResource(Res.string.app_name),
             style =
-                MaterialTheme.typography.headlineLarge.copy(
+                PmsTheme.type.heading.copy(
                     brush = Brand.gradient,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
+                    letterSpacing = 1.sp,
                 ),
         )
     }
@@ -189,7 +211,7 @@ fun LoadingScreen() {
 fun ServerUnreachableScreen(onRetry: () -> Unit) {
     CenteredColumn {
         Text(stringResource(Res.string.error_server_unreachable), textAlign = TextAlign.Center)
-        AccentButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.action_retry)) }
+        Button(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.action_retry)) }
     }
 }
 

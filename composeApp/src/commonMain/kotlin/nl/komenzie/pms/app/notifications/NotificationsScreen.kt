@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,10 +31,16 @@ import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.designsystem.AccentDot
 import nl.komenzie.pms.app.designsystem.Avatar
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.HorizontalDivider
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Scaffold
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.formatRelative
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.resources.Res
@@ -129,7 +129,7 @@ private fun NotificationRow(
     val unread = notification.readAt == null
     // Unread: a quiet grey row with the accent dot.
     val background by animateColorAsState(
-        if (unread) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+        if (unread) PmsTheme.colors.emphasisSecondary else Color.Transparent,
         Motion.normal(),
     )
     val actor = model.graph.users.name(notification.actorId)
@@ -177,15 +177,15 @@ private fun NotificationRow(
             Avatar(actor, 36.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(text, style = MaterialTheme.typography.bodyMedium)
+                Text(text, style = PmsTheme.type.body)
                 Text(
                     formatRelative(notification.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.caption,
+                    color = PmsTheme.colors.contentSubtle,
                 )
             }
             if (unread) AccentDot()
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(color = PmsTheme.colors.borderSubtle)
     }
 }

@@ -37,9 +37,8 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
-            implementation(libs.compose.material3)
+            // Window size classes only; the components are PMS's own (docs/adr/0013).
             implementation(libs.compose.material3.adaptive)
-            implementation(libs.compose.material3.adaptive.navigation.suite)
 
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)

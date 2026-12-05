@@ -6,25 +6,38 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.window.core.layout.WindowSizeClass
 import nl.komenzie.pms.shared.workflow.StageCategory
+
+/*
+ * The PMS design system follows Tractie, the enterprise design system of the NS (docs/adr/0013):
+ * its colour roles, type scale, spacing, radii and component anatomy. The brand on top is Kom en
+ * Zie's own: black with the logo's gold-to-white gradient as the accent (see Accent.kt).
+ */
 
 /**
  * The colours of the Kom en Zie logo: figures in a gradient from gold (top) to white (bottom) on a
- * black disc. Measured from the logo on komenzie.nl.
- *
- * Gold is only ever used as this gradient, as the accent (see Accent.kt), never as a flat colour.
- * Everything else is black, white and greys, so the gradient is the one thing that stands out.
+ * black disc. Measured from the logo on komenzie.nl. Gold is only ever used as this gradient.
  */
 object Brand {
     val Black = Color(0xFF000000)
@@ -38,88 +51,246 @@ object Brand {
     /** The logo's gradient, gold at the top to white at the bottom. */
     val gradient = Brush.verticalGradient(listOf(Gold, White))
 
+    /** The gradient lying down, for thin horizontal marks on black (selected navigation). */
+    val horizontalGradient = Brush.horizontalGradient(listOf(Gold, White))
+
     /** Content on the gradient: black, as on the logo's disc. */
-    val OnGradient = Color(0xFF111111)
+    val OnGradient = Color(0xFF0D0E10)
 }
 
-// Neutral roles only: black ink on white, or light ink on (near) black like the logo's disc.
-// The gold-to-white gradient is drawn on top of this where something is the accent.
-private val Light =
-    lightColorScheme(
-        primary = Color(0xFF111111),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFE6E6E6),
-        onPrimaryContainer = Color(0xFF111111),
-        inversePrimary = Brand.White,
-        secondary = Color(0xFF5C5C5C),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFE8E8E8),
-        onSecondaryContainer = Color(0xFF111111),
-        tertiary = Color(0xFF111111),
-        onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFE8E8E8),
-        onTertiaryContainer = Color(0xFF111111),
-        background = Color(0xFFFCFCFC),
-        onBackground = Color(0xFF1A1A1A),
-        surface = Color(0xFFFCFCFC),
-        onSurface = Color(0xFF1A1A1A),
-        surfaceVariant = Color(0xFFE4E4E4),
-        onSurfaceVariant = Color(0xFF4A4A4A),
-        surfaceTint = Color.Transparent,
-        inverseSurface = Color(0xFF2E2E2E),
-        inverseOnSurface = Color(0xFFF2F2F2),
-        outline = Color(0xFF7A7A7A),
-        outlineVariant = Color(0xFFCFCFCF),
-        surfaceBright = Color(0xFFFCFCFC),
-        surfaceDim = Color(0xFFDADADA),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF6F6F6),
-        surfaceContainer = Color(0xFFF0F0F0),
-        surfaceContainerHigh = Color(0xFFEAEAEA),
-        surfaceContainerHighest = Color(0xFFE4E4E4),
+/** Colour roles, named after Tractie's semantic tokens (`color.background.*`, `color.content.*`, `color.border.*`). */
+@Immutable
+class PmsColors(
+    val isDark: Boolean,
+    /** The page. */
+    val background: Color,
+    /** Behind tiles and in wells (Tractie `elevated-sunken`). */
+    val backgroundSunken: Color,
+    /** Tiles and cards. */
+    val elevated1: Color,
+    /** Dialogs, menus and toasts. */
+    val elevated2: Color,
+    /** A quiet grey fill: chips, placeholders, selected segments (Tractie `emphasis.secondary`). */
+    val emphasisSecondary: Color,
+    /** The selected row or item. */
+    val selected: Color,
+    val overlay: Color,
+    val input: Color,
+    /** The navigation bar: always black, like the logo's disc. */
+    val inverseBackground: Color,
+    val inverseContent: Color,
+    val inverseSubtle: Color,
+    val inverseBorder: Color,
+    val content: Color,
+    /** Headings, labels and titles. */
+    val contentEmphasis: Color,
+    val contentSubtle: Color,
+    val placeholder: Color,
+    val border: Color,
+    val borderSubtle: Color,
+    val borderEmphasis: Color,
+    val borderInput: Color,
+    val borderInputHover: Color,
+    val focus: Color,
+    /** Solid controls (checked checkbox, slider): black in light, white in dark. */
+    val interactive: Color,
+    val onInteractive: Color,
+    val error: Color,
+    val errorSubtle: Color,
+    val onError: Color,
+    val success: Color,
+    val successSubtle: Color,
+    val warning: Color,
+    val warningSubtle: Color,
+    val info: Color,
+    val infoSubtle: Color,
+)
+
+// Values from Tractie's neutral and status palettes; the brand roles are black and white instead of NS blue.
+private val LightColors =
+    PmsColors(
+        isDark = false,
+        background = Color(0xFFFFFFFF),
+        backgroundSunken = Color(0xFFF5F5F7),
+        elevated1 = Color(0xFFFFFFFF),
+        elevated2 = Color(0xFFFFFFFF),
+        emphasisSecondary = Color(0xFFF0F1F3),
+        selected = Color(0xFFEAEBEE),
+        overlay = Color(0x8C00010D),
+        input = Color(0xFFFFFFFF),
+        inverseBackground = Brand.Black,
+        inverseContent = Color(0xFFFFFFFF),
+        inverseSubtle = Color(0xB3FFFFFF),
+        inverseBorder = Color(0x29FFFFFF),
+        content = Color(0xFF252528),
+        contentEmphasis = Color(0xFF0D0E10),
+        contentSubtle = Color(0x8C00010D),
+        placeholder = Color(0x6D00010F),
+        border = Color(0x1C060F2E),
+        borderSubtle = Color(0x14060F2E),
+        borderEmphasis = Color(0x3B00021B),
+        borderInput = Color(0x6D00010F),
+        borderInputHover = Color(0x8C00010D),
+        focus = Color(0xFF0D0E10),
+        interactive = Color(0xFF0D0E10),
+        onInteractive = Color(0xFFFFFFFF),
+        error = Color(0xFFCE092D),
+        errorSubtle = Color(0xFFFCEAEB),
+        onError = Color(0xFFFFFFFF),
+        success = Color(0xFF3E7F67),
+        successSubtle = Color(0xFFDAFBF0),
+        warning = Color(0xFFF05C00),
+        warningSubtle = Color(0xFFFBF1E7),
+        info = Color(0xFF0062D1),
+        infoSubtle = Color(0xFFEBF5FF),
     )
 
-private val Dark =
-    darkColorScheme(
-        primary = Color(0xFFF2F2F2),
-        onPrimary = Color(0xFF111111),
-        primaryContainer = Color(0xFF2E2E2E),
-        onPrimaryContainer = Color(0xFFF2F2F2),
-        inversePrimary = Color(0xFF111111),
-        secondary = Color(0xFFC4C4C4),
-        onSecondary = Color(0xFF1E1E1E),
-        secondaryContainer = Color(0xFF2C2C2C),
-        onSecondaryContainer = Color(0xFFF2F2F2),
-        tertiary = Color(0xFFF2F2F2),
-        onTertiary = Color(0xFF111111),
-        tertiaryContainer = Color(0xFF333333),
-        onTertiaryContainer = Color(0xFFF2F2F2),
-        background = Color(0xFF0D0D0D),
-        onBackground = Color(0xFFECECEC),
-        surface = Color(0xFF0D0D0D),
-        onSurface = Color(0xFFECECEC),
-        surfaceVariant = Color(0xFF444444),
-        onSurfaceVariant = Color(0xFFC6C6C6),
-        surfaceTint = Color.Transparent,
-        inverseSurface = Color(0xFFECECEC),
-        inverseOnSurface = Color(0xFF2E2E2E),
-        outline = Color(0xFF8F8F8F),
-        outlineVariant = Color(0xFF3F3F3F),
-        surfaceBright = Color(0xFF343434),
-        surfaceDim = Color(0xFF0D0D0D),
-        surfaceContainerLowest = Brand.Black,
-        surfaceContainerLow = Color(0xFF151515),
-        surfaceContainer = Color(0xFF1A1A1A),
-        surfaceContainerHigh = Color(0xFF242424),
-        surfaceContainerHighest = Color(0xFF2F2F2F),
+private val DarkColors =
+    PmsColors(
+        isDark = true,
+        background = Color(0xFF0D0E10),
+        backgroundSunken = Color(0xFF000000),
+        elevated1 = Color(0xFF191A1C),
+        elevated2 = Color(0xFF252528),
+        emphasisSecondary = Color(0xFF333438),
+        selected = Color(0x29FFFFFF),
+        overlay = Color(0xA6000000),
+        input = Color(0xFF000000),
+        inverseBackground = Brand.Black,
+        inverseContent = Color(0xFFFFFFFF),
+        inverseSubtle = Color(0xB3FFFFFF),
+        inverseBorder = Color(0x1CFFFFFF),
+        content = Color(0xFFD6D7DC),
+        contentEmphasis = Color(0xFFFFFFFF),
+        contentSubtle = Color(0x91FFFFFF),
+        placeholder = Color(0x6DFFFFFF),
+        border = Color(0x29FFFFFF),
+        borderSubtle = Color(0x1CFFFFFF),
+        borderEmphasis = Color(0x52FFFFFF),
+        borderInput = Color(0x6DFFFFFF),
+        borderInputHover = Color(0x91FFFFFF),
+        focus = Brand.Gold,
+        interactive = Brand.White,
+        onInteractive = Brand.OnGradient,
+        error = Color(0xFFFF9496),
+        errorSubtle = Color(0x1CFFFFFF),
+        onError = Color(0xFF0D0E10),
+        success = Color(0xFF4ECDA6),
+        successSubtle = Color(0x1CFFFFFF),
+        warning = Color(0xFFFF9544),
+        warningSubtle = Color(0x1CFFFFFF),
+        info = Color(0xFF5D9FEA),
+        infoSubtle = Color(0x1CFFFFFF),
     )
+
+/** Text styles from Tractie's type scale (Roboto, line height 1.5), larger on wide screens. */
+@Immutable
+class PmsType(
+    /** Page titles (Tractie size-xxxl, bold). */
+    val title: TextStyle,
+    /** Section headings and dialog titles (size-xl, bold). */
+    val heading: TextStyle,
+    /** Card and group titles (size-l, bold). */
+    val subheading: TextStyle,
+    /** Running text and list titles (size-m). */
+    val body: TextStyle,
+    /** Secondary text, metadata (size-s). */
+    val bodySmall: TextStyle,
+    /** Labels above fields, tabs and small headers (size-s, bold). */
+    val label: TextStyle,
+    /** Tags, badges and timestamps (size-xs). */
+    val caption: TextStyle,
+    /** Button text (size-m, bold). */
+    val button: TextStyle,
+)
+
+private fun typeScale(wide: Boolean): PmsType {
+    fun style(
+        size: Int,
+        weight: FontWeight = FontWeight.Normal,
+        lineHeight: Double = 1.5,
+    ) = TextStyle(fontSize = size.sp, fontWeight = weight, lineHeight = lineHeight.em)
+    return PmsType(
+        title = style(if (wide) 28 else 22, FontWeight.Bold, 1.25),
+        heading = style(if (wide) 20 else 18, FontWeight.Bold, 1.3),
+        subheading = style(if (wide) 18 else 16, FontWeight.Bold, 1.4),
+        body = style(16),
+        bodySmall = style(14),
+        label = style(14, FontWeight.Bold),
+        caption = style(12),
+        button = style(16, FontWeight.Bold),
+    )
+}
+
+/** Tractie's spacing scale (`spacing.spacer-*`): multiples of 4. */
+object Space {
+    val XXS = 2.dp
+    val XS = 4.dp
+    val S = 8.dp
+    val M = 12.dp
+    val L = 16.dp
+    val XL = 24.dp
+    val XXL = 32.dp
+}
+
+/** Tractie's corner radii (`border.radius-*`). */
+object Radius {
+    /** Buttons. */
+    val S = 3.dp
+
+    /** Inputs, menus, toasts. */
+    val M = 6.dp
+
+    /** Tiles and dialogs. */
+    val L = 12.dp
+}
+
+@Immutable
+class PmsShapes {
+    val small = RoundedCornerShape(Radius.S)
+    val medium = RoundedCornerShape(Radius.M)
+    val large = RoundedCornerShape(Radius.L)
+    val pill = RoundedCornerShape(50)
+}
+
+private val LocalPmsColors = staticCompositionLocalOf { LightColors }
+private val LocalPmsType = staticCompositionLocalOf { typeScale(false) }
+private val Shapes = PmsShapes()
+
+/** The colour content (text, icons) gets by default; set by surfaces. */
+val LocalContentColor = compositionLocalOf { Color.Black }
+
+/** The text style [Text] uses by default. */
+val LocalTextStyle = compositionLocalOf { TextStyle.Default }
+
+/** The theme's colours, type scale and shapes. */
+object PmsTheme {
+    val colors: PmsColors
+        @Composable @ReadOnlyComposable
+        get() = LocalPmsColors.current
+
+    val type: PmsType
+        @Composable @ReadOnlyComposable
+        get() = LocalPmsType.current
+
+    val shapes: PmsShapes get() = Shapes
+}
 
 /** PMS theme: follows the system light/dark setting (dark matters in a dimmed auditorium). */
 @Composable
 fun PmsTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
-        shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp)),
+    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
+    val wide = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val type = typeScale(wide)
+    CompositionLocalProvider(
+        LocalPmsColors provides colors,
+        LocalPmsType provides type,
+        LocalContentColor provides colors.content,
+        LocalTextStyle provides type.body,
+        LocalIndication provides StateLayerIndication,
+        LocalFocusRingColor provides colors.focus,
+        LocalTextSelectionColors provides
+            TextSelectionColors(handleColor = colors.interactive, backgroundColor = Brand.Gold.copy(alpha = 0.45f)),
         content = content,
     )
 }
@@ -141,16 +312,16 @@ object Motion {
     val placement = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
 }
 
-/** Colour of a stage chip: the stage's own colour, else one per category. */
+/** Colour of a stage tag: the stage's own colour, else one per category (Tractie's status colours). */
 fun stageColor(
     color: String?,
     category: StageCategory,
 ): Color =
     parseHexColor(color) ?: when (category) {
-        StageCategory.NOT_STARTED -> Color(0xFF757575)
-        StageCategory.IN_PROGRESS -> Color(0xFF1E88E5)
-        StageCategory.DONE -> Color(0xFF43A047)
-        StageCategory.CANCELLED -> Color(0xFF8D6E63)
+        StageCategory.NOT_STARTED -> Color(0xFF75767C)
+        StageCategory.IN_PROGRESS -> Color(0xFF0062D1)
+        StageCategory.DONE -> Color(0xFF3E7F67)
+        StageCategory.CANCELLED -> Color(0xFF919197)
     }
 
 fun parseHexColor(hex: String?): Color? =

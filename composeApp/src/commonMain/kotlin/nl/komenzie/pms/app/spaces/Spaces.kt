@@ -22,21 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,17 +45,30 @@ import nl.komenzie.pms.app.data.LiveConnection
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
-import nl.komenzie.pms.app.designsystem.AccentButton
 import nl.komenzie.pms.app.designsystem.AccentFab
+import nl.komenzie.pms.app.designsystem.AlertDialog
+import nl.komenzie.pms.app.designsystem.Button
 import nl.komenzie.pms.app.designsystem.DateChip
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.FilterChip
+import nl.komenzie.pms.app.designsystem.HorizontalDivider
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
 import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.PmsTopBar
 import nl.komenzie.pms.app.designsystem.ReadableWidth
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatDate
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.parseHexColor
@@ -228,16 +226,16 @@ private fun SpaceRow(
                 IconButton(onClick = onToggle) { Icon(PmsIcons.ExpandMore, null, Modifier.rotate(rotation)) }
             }
         }
-        Icon(PmsIcons.Folder, null, tint = parseHexColor(space.color) ?: MaterialTheme.colorScheme.primary)
+        Icon(PmsIcons.Folder, null, tint = parseHexColor(space.color) ?: PmsTheme.colors.contentEmphasis)
         Spacer(Modifier.width(12.dp))
         Text(
             space.name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = PmsTheme.type.body,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(PmsIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(PmsIcons.ChevronRight, null, tint = PmsTheme.colors.contentSubtle)
     }
 }
 
@@ -248,14 +246,14 @@ fun LiveIndicator() {
         .collectAsState()
     val (text, color) =
         when (connection) {
-            LiveConnection.CONNECTED -> stringResource(Res.string.live_connected) to MaterialTheme.colorScheme.primary
-            LiveConnection.CONNECTING -> stringResource(Res.string.live_connecting) to MaterialTheme.colorScheme.onSurfaceVariant
-            LiveConnection.DISCONNECTED -> stringResource(Res.string.live_disconnected) to MaterialTheme.colorScheme.error
+            LiveConnection.CONNECTED -> stringResource(Res.string.live_connected) to PmsTheme.colors.contentEmphasis
+            LiveConnection.CONNECTING -> stringResource(Res.string.live_connecting) to PmsTheme.colors.contentSubtle
+            LiveConnection.DISCONNECTED -> stringResource(Res.string.live_disconnected) to PmsTheme.colors.error
         }
     Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(Modifier.size(8.dp), shape = MaterialTheme.shapes.extraLarge, color = color) {}
+        Surface(Modifier.size(8.dp), shape = PmsTheme.shapes.large, color = color) {}
         Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = color)
+        Text(text, style = PmsTheme.type.bodySmall, color = color)
     }
 }
 
@@ -410,13 +408,13 @@ private fun NavRow(
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, null, tint = PmsTheme.colors.contentEmphasis)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = PmsTheme.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 subtitle?.invoke()
             }
-            Icon(PmsIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(PmsIcons.ChevronRight, null, tint = PmsTheme.colors.contentSubtle)
         }
         HorizontalDivider()
     }
@@ -443,7 +441,7 @@ private fun ListRow(
         subtitleText
             .takeIf {
                 it.isNotEmpty()
-            }?.let { { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+            }?.let { { Text(it, style = PmsTheme.type.bodySmall, color = PmsTheme.colors.contentSubtle) } },
         modifier,
         onClick,
     )
@@ -483,7 +481,7 @@ fun NameDialog(
             )
         },
         confirmButton = {
-            AccentButton(
+            Button(
                 onClick = ::submit,
                 enabled = name.isNotBlank(),
             ) { Text(stringResource(Res.string.action_create)) }
@@ -525,25 +523,25 @@ private fun NewListDialog(
         title = { Text(stringResource(Res.string.list_new)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    TaskListKind.entries.forEachIndexed { i, option ->
-                        SegmentedButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TaskListKind.entries.forEach { option ->
+                        FilterChip(
                             selected = kind == option,
                             onClick = { kind = option },
-                            shape = SegmentedButtonDefaults.itemShape(i, TaskListKind.entries.size),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (option ==
-                                        TaskListKind.SECTION
-                                    ) {
-                                        Res.string.list_kind_section
-                                    } else {
-                                        Res.string.list_kind_project
-                                    },
-                                ),
-                            )
-                        }
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (option ==
+                                            TaskListKind.SECTION
+                                        ) {
+                                            Res.string.list_kind_section
+                                        } else {
+                                            Res.string.list_kind_project
+                                        },
+                                    ),
+                                )
+                            },
+                        )
                     }
                 }
                 Text(
@@ -556,8 +554,8 @@ private fun NewListDialog(
                             Res.string.list_kind_project_hint
                         },
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.bodySmall,
+                    color = PmsTheme.colors.contentSubtle,
                 )
                 OutlinedTextField(
                     value = name,
@@ -603,7 +601,7 @@ private fun NewListDialog(
             }
         },
         confirmButton = {
-            AccentButton(
+            Button(
                 onClick = ::submit,
                 enabled = name.isNotBlank(),
             ) { Text(stringResource(Res.string.action_create)) }

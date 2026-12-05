@@ -25,21 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -72,16 +57,31 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.valueOrNull
+import nl.komenzie.pms.app.designsystem.AssistChip
 import nl.komenzie.pms.app.designsystem.Avatar
 import nl.komenzie.pms.app.designsystem.AvatarStack
+import nl.komenzie.pms.app.designsystem.Button
+import nl.komenzie.pms.app.designsystem.Checkbox
 import nl.komenzie.pms.app.designsystem.ConfirmDialog
 import nl.komenzie.pms.app.designsystem.DateChip
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
+import nl.komenzie.pms.app.designsystem.InlineTextField
+import nl.komenzie.pms.app.designsystem.LinearProgressIndicator
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.PmsTopBar
 import nl.komenzie.pms.app.designsystem.ReadableWidth
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatRelative
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.onEscape
@@ -157,7 +157,7 @@ fun TaskScreen(
     val watching = task?.watcherIds?.contains(graph.me.user.id) == true
 
     Scaffold(
-        containerColor = if (inPane) Color.Transparent else MaterialTheme.colorScheme.surface,
+        containerColor = if (inPane) Color.Transparent else PmsTheme.colors.background,
         topBar = {
             PmsTopBar(
                 title = task?.let { stringResource(Res.string.task_number, it.number.toInt()) } ?: "",
@@ -168,7 +168,7 @@ fun TaskScreen(
                     Icon(
                         PmsIcons.Watch,
                         stringResource(if (watching) Res.string.task_unwatch else Res.string.task_watch),
-                        tint = if (watching) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (watching) PmsTheme.colors.contentEmphasis else PmsTheme.colors.contentSubtle,
                     )
                 }
                 if (canEdit) {
@@ -236,20 +236,11 @@ private fun TitleField(
 ) {
     var text by remember(title) { mutableStateOf(title) }
     var focused by remember { mutableStateOf(false) }
-    TextField(
+    InlineTextField(
         value = text,
         onValueChange = { text = it.replace("\n", "") },
         enabled = canEdit,
-        textStyle = MaterialTheme.typography.headlineSmall,
-        colors =
-            TextFieldDefaults.colors(
-                unfocusedContainerColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                disabledContainerColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-            ),
+        textStyle = PmsTheme.type.title,
         modifier =
             Modifier
                 .widthIn(max = ReadableWidth)
@@ -298,7 +289,7 @@ private fun TaskChips(
                         null,
                         Modifier.size(18.dp),
                         tint =
-                            task.priority?.let { priorityColor(it) } ?: MaterialTheme.colorScheme.outline,
+                            task.priority?.let { priorityColor(it) } ?: PmsTheme.colors.borderInput,
                     )
                 },
                 label = { Text(task.priority?.let { priorityLabel(it) } ?: stringResource(Res.string.priority_none)) },
@@ -312,7 +303,7 @@ private fun TaskChips(
                                 PmsIcons.Flag,
                                 null,
                                 tint =
-                                    option?.let { priorityColor(it) } ?: MaterialTheme.colorScheme.outline,
+                                    option?.let { priorityColor(it) } ?: PmsTheme.colors.borderInput,
                             )
                         },
                         onClick = {
@@ -328,7 +319,7 @@ private fun TaskChips(
             AssistChip(
                 onClick = { assignMenu = true },
                 enabled = canEdit,
-                leadingIcon = { if (task.assigneeIds.isEmpty()) Icon(PmsIcons.Person, null, Modifier.size(18.dp)) },
+                leadingIcon = if (task.assigneeIds.isEmpty()) ({ Icon(PmsIcons.Person, null, Modifier.size(18.dp)) }) else null,
                 label = {
                     if (task.assigneeIds.isEmpty()) {
                         Text(stringResource(Res.string.task_assign))
@@ -349,7 +340,7 @@ private fun TaskChips(
                             if (user.id in
                                 task.assigneeIds
                             ) {
-                                Icon(PmsIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(PmsIcons.Check, null, tint = PmsTheme.colors.contentEmphasis)
                             }
                         },
                         // Stays open so several people can be (un)assigned quickly.
@@ -429,12 +420,12 @@ fun EditableRichText(
                 onClick = { if (canEdit) editing = true },
                 enabled = canEdit,
                 color = Color.Transparent,
-                shape = MaterialTheme.shapes.medium,
+                shape = PmsTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Box(Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) {
                     if (text.isBlank()) {
-                        Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(placeholder, style = PmsTheme.type.body, color = PmsTheme.colors.contentSubtle)
                     } else {
                         AsciiDocText(text, onOpenAttachment)
                     }
@@ -487,7 +478,7 @@ private fun SubtasksSection(
                 Text(
                     sub.title,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = fade),
+                    color = PmsTheme.colors.content.copy(alpha = fade),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -523,8 +514,8 @@ private fun CommentsSection(
         if (all.isEmpty()) {
             Text(
                 stringResource(Res.string.task_comments_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = PmsTheme.type.body,
+                color = PmsTheme.colors.contentSubtle,
             )
         }
         threads.forEach { comment ->
@@ -543,8 +534,8 @@ private fun CommentsSection(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(Res.string.task_comment_reply) + ": " + model.graph.users.name(replyTo?.authorId),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = PmsTheme.type.bodySmall,
+                        color = PmsTheme.colors.contentEmphasis,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { replyTo = null }) { Icon(PmsIcons.Close, null) }
@@ -573,9 +564,8 @@ private fun CommentsSection(
                 }) { Icon(PmsIcons.Attach, null) }
                 if (model.uploading.intValue > 0) LinearProgressIndicator(Modifier.width(96.dp))
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = ::send, enabled = draft.text.isNotBlank()) {
-                    Icon(PmsIcons.Send, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                Button(onClick = ::send, enabled = draft.text.isNotBlank()) {
+                    Icon(PmsIcons.Send, null, Modifier.size(20.dp))
                     Text(stringResource(Res.string.task_comment_send))
                 }
             }
@@ -600,13 +590,13 @@ private fun CommentView(
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(author, style = MaterialTheme.typography.labelLarge)
+                Text(author, style = PmsTheme.type.label)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     formatRelative(comment.createdAt) +
                         if (comment.editedAt != null) " · " + stringResource(Res.string.task_comment_edited) else "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.caption,
+                    color = PmsTheme.colors.contentSubtle,
                     modifier = Modifier.weight(1f),
                 )
                 if (comment.deletedAt == null && canComment) {
@@ -648,9 +638,9 @@ private fun CommentView(
                 comment.deletedAt != null -> {
                     Text(
                         stringResource(Res.string.task_comment_deleted),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = PmsTheme.type.body,
                         fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
 
@@ -708,11 +698,11 @@ private fun ActivitySection(model: TaskModel) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = ReadableWidth)) {
             activity.valueOrNull.orEmpty().forEach { entry ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(activityText(entry, model), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    Text(activityText(entry, model), style = PmsTheme.type.bodySmall, modifier = Modifier.weight(1f))
                     Text(
                         formatRelative(entry.occurredAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.caption,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
             }

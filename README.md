@@ -24,7 +24,7 @@ media team.
 | Layer    | Technology                                                                 |
 |----------|----------------------------------------------------------------------------|
 | Backend  | Kotlin · [Quarkus](https://quarkus.io) 4 · Hibernate ORM (Panache) · Flyway |
-| Frontend | Kotlin · [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) (Wasm) · Material 3 · Ktor client |
+| Frontend | Kotlin · [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) (Wasm) · own components after NS's Tractie design system · Ktor client |
 | Shared   | Kotlin Multiplatform · kotlinx.serialization · kotlinx-datetime            |
 | Database | PostgreSQL 19                                                              |
 | Runtime  | Docker / Docker Compose · nginx (static files + `/api` proxy)              |

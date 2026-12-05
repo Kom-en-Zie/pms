@@ -17,19 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,14 +32,27 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import nl.komenzie.pms.app.data.valueOrNull
+import nl.komenzie.pms.app.designsystem.AssistChip
 import nl.komenzie.pms.app.designsystem.AttachmentImage
 import nl.komenzie.pms.app.designsystem.Avatar
+import nl.komenzie.pms.app.designsystem.Checkbox
 import nl.komenzie.pms.app.designsystem.ConfirmDialog
 import nl.komenzie.pms.app.designsystem.DateChip
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
+import nl.komenzie.pms.app.designsystem.FilterChip
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
+import nl.komenzie.pms.app.designsystem.InputChip
+import nl.komenzie.pms.app.designsystem.LinearProgressIndicator
 import nl.komenzie.pms.app.designsystem.Motion
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.ReadableWidth
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatSize
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.parseHexColor
@@ -108,8 +108,8 @@ internal fun PropertiesSection(
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     property.definition.name + if (property.required) " *" else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.body,
+                    color = PmsTheme.colors.contentSubtle,
                     modifier = Modifier.width(140.dp).padding(end = 12.dp),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -355,7 +355,7 @@ private fun InlineTextValue(
         enabled = canEdit,
         singleLine = true,
         placeholder = { Text(stringResource(Res.string.property_empty)) },
-        textStyle = MaterialTheme.typography.bodyMedium,
+        textStyle = PmsTheme.type.body,
         modifier =
             modifier
                 .fillMaxWidth()
@@ -380,8 +380,7 @@ internal fun AttachmentsSection(
     SectionHeader(stringResource(Res.string.task_attachments)) {
         if (canEdit) {
             TextButton(onClick = model::upload) {
-                Icon(PmsIcons.Attach, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(PmsIcons.Attach, null, Modifier.size(20.dp))
                 Text(stringResource(Res.string.task_upload))
             }
         }
@@ -391,8 +390,8 @@ internal fun AttachmentsSection(
         if (all.isEmpty()) {
             Text(
                 stringResource(Res.string.task_attachments_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = PmsTheme.type.body,
+                color = PmsTheme.colors.contentSubtle,
             )
         }
         all.forEach { entry ->
@@ -402,7 +401,7 @@ internal fun AttachmentsSection(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
+                    .clip(PmsTheme.shapes.medium)
                     .clickable {
                         model.openAttachment(file.id)
                     }.padding(6.dp),
@@ -412,15 +411,15 @@ internal fun AttachmentsSection(
                     AttachmentImage(file.id, file.fileName, Modifier.size(48.dp), maxHeight = 48.dp, crop = true)
                 } else {
                     Box(
-                        Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        Modifier.size(48.dp).clip(PmsTheme.shapes.medium).background(PmsTheme.colors.emphasisSecondary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(PmsIcons.File, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(PmsIcons.File, null, tint = PmsTheme.colors.contentEmphasis)
                     }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(file.fileName, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(file.fileName, style = PmsTheme.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         formatSize(file.sizeBytes) + " · " +
                             entry.usages
@@ -428,8 +427,8 @@ internal fun AttachmentsSection(
                                 .distinct()
                                 .map { usageLabel(it) }
                                 .joinToString(", "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.caption,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
                 Box {
@@ -456,10 +455,10 @@ internal fun AttachmentsSection(
                                 text = {
                                     Text(
                                         stringResource(Res.string.attachment_delete_permanently),
-                                        color = MaterialTheme.colorScheme.error,
+                                        color = PmsTheme.colors.error,
                                     )
                                 },
-                                leadingIcon = { Icon(PmsIcons.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(PmsIcons.Delete, null, tint = PmsTheme.colors.error) },
                                 onClick = {
                                     menu = false
                                     purging = entry
@@ -575,11 +574,11 @@ internal fun RelationsSection(
         SectionHeader(stringResource(Res.string.task_links))
         linkList.forEach { link ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(PmsIcons.Link, null, tint = MaterialTheme.colorScheme.primary)
+                Icon(PmsIcons.Link, null, tint = PmsTheme.colors.contentEmphasis)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     link.title ?: link.url ?: link.externalId ?: "",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = PmsTheme.colors.contentEmphasis,
                     modifier = Modifier.weight(1f).clickable { link.url?.let(model.graph.platform::openInNewTab) },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

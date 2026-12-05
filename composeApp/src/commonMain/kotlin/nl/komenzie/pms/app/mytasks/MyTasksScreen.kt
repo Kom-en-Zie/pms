@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,11 +27,16 @@ import kotlinx.datetime.plus
 import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
+import nl.komenzie.pms.app.designsystem.Checkbox
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.HorizontalDivider
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.today
 import nl.komenzie.pms.app.lists.StageMenu
 import nl.komenzie.pms.app.lists.TaskMeta
@@ -169,21 +169,21 @@ private fun MyTaskRow(
             Column(Modifier.weight(1f).alpha(fade).padding(vertical = 8.dp)) {
                 Text(
                     item.task.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = PmsTheme.type.body,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${item.spaceName} › ${item.listName}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.caption,
+                    color = PmsTheme.colors.contentSubtle,
                     maxLines = 1,
                 )
                 TaskMeta(item.task.copy(assigneeIds = emptyList()), emptyList())
             }
             StageMenu(item.stage, item.stages, enabled = true) { model.setStage(item, it) }
         }
-        HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(Modifier.padding(start = 52.dp), color = PmsTheme.colors.borderSubtle)
     }
 }

@@ -27,22 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,16 +52,31 @@ import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
-import nl.komenzie.pms.app.designsystem.AccentButton
 import nl.komenzie.pms.app.designsystem.AccentFab
+import nl.komenzie.pms.app.designsystem.AlertDialog
 import nl.komenzie.pms.app.designsystem.Avatar
+import nl.komenzie.pms.app.designsystem.Button
+import nl.komenzie.pms.app.designsystem.Card
 import nl.komenzie.pms.app.designsystem.ConfirmDialog
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.HorizontalDivider
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.Motion
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.PmsTopBar
+import nl.komenzie.pms.app.designsystem.PrimaryScrollableTabRow
 import nl.komenzie.pms.app.designsystem.ReadableWidth
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Switch
+import nl.komenzie.pms.app.designsystem.Tab
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatDate
 import nl.komenzie.pms.app.designsystem.formatSize
 import nl.komenzie.pms.app.designsystem.onEnter
@@ -407,7 +406,7 @@ fun ManageSpaceScreen(id: Uuid) {
         topBar = { PmsTopBar(stringResource(Res.string.manage_title, space?.name ?: ""), onBack = graph.navigator::back) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0), edgePadding = 8.dp) {
+            PrimaryScrollableTabRow(selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0)) {
                 tabs.forEach { option ->
                     Tab(selected = tab == option, onClick = { tab = option }, text = { Text(stringResource(option.label)) })
                 }
@@ -441,7 +440,7 @@ private fun GeneralTab(
         item {
             Column(Modifier.widthIn(max = ReadableWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(space.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(space.name, style = PmsTheme.type.heading, modifier = Modifier.weight(1f))
                     IconButton(onClick = { renaming = true }) { Icon(PmsIcons.Edit, null) }
                 }
                 EditableRichText(
@@ -456,10 +455,9 @@ private fun GeneralTab(
                     Text(stringResource(Res.string.manage_archive_space), modifier = Modifier.weight(1f))
                     Switch(space.archivedAt != null, onCheckedChange = { model.updateSpace(UpdateSpaceRequest(archived = it)) })
                 }
-                TextButton(onClick = { deleting = true }) {
-                    Icon(PmsIcons.Delete, null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.manage_delete_space), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { deleting = true }, destructive = true) {
+                    Icon(PmsIcons.Delete, null, Modifier.size(20.dp))
+                    Text(stringResource(Res.string.manage_delete_space))
                 }
             }
         }
@@ -594,7 +592,7 @@ private fun GrantRow(
                 DropdownMenuItem(text = {
                     Text(
                         stringResource(Res.string.action_remove),
-                        color = MaterialTheme.colorScheme.error,
+                        color = PmsTheme.colors.error,
                     )
                 }, onClick = {
                     menu = false
@@ -663,7 +661,7 @@ private fun WorkflowCard(
             Icon(PmsIcons.ExpandMore, null, Modifier.rotate(rotation))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text(workflow.name, style = MaterialTheme.typography.titleMedium)
+                Text(workflow.name, style = PmsTheme.type.subheading)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     workflow.stages.forEach { Box(Modifier.size(10.dp).clip(CircleShape).background(stageColor(it.color, it.category))) }
                 }
@@ -671,8 +669,8 @@ private fun WorkflowCard(
             if (!own) {
                 Text(
                     stringResource(Res.string.workflow_inherited),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.bodySmall,
+                    color = PmsTheme.colors.contentSubtle,
                 )
             }
             if (own) IconButton(onClick = { renaming = true }) { Icon(PmsIcons.Edit, null) }
@@ -760,8 +758,8 @@ private fun StageRow(
             Text(stage.name)
             Text(
                 categoryLabel(stage.category),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = PmsTheme.type.caption,
+                color = PmsTheme.colors.contentSubtle,
             )
         }
         if (own) {
@@ -793,7 +791,7 @@ private fun StageRow(
                     DropdownMenuItem(text = {
                         Text(
                             stringResource(Res.string.action_delete),
-                            color = MaterialTheme.colorScheme.error,
+                            color = PmsTheme.colors.error,
                         )
                     }, onClick = {
                         menu = false
@@ -874,11 +872,11 @@ private fun PropertyCard(
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(property.name, style = MaterialTheme.typography.titleMedium)
+                    Text(property.name, style = PmsTheme.type.subheading)
                     Text(
                         typeLabel(property.type) + if (archived) " · " + stringResource(Res.string.archived) else "",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.bodySmall,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
                 if (own) {
@@ -889,8 +887,8 @@ private fun PropertyCard(
                 } else {
                     Text(
                         stringResource(Res.string.workflow_inherited),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.bodySmall,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
             }
@@ -898,7 +896,7 @@ private fun PropertyCard(
                 Text(
                     stringResource(Res.string.property_all_lists),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = PmsTheme.type.body,
                 )
                 Switch(property.appliesToAllLists, onCheckedChange = {
                     model.updateProperty(property, UpdatePropertyRequest(appliesToAllLists = it))
@@ -979,7 +977,7 @@ private fun NewPropertyDialog(
             }
         },
         confirmButton = {
-            AccentButton(
+            Button(
                 enabled = name.isNotBlank(),
                 onClick = {
                     onDismiss()
@@ -1067,8 +1065,8 @@ private fun SettingRow(
             if (inherited) {
                 Text(
                     stringResource(Res.string.setting_inherited),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.caption,
+                    color = PmsTheme.colors.contentSubtle,
                 )
             }
         }
@@ -1111,7 +1109,7 @@ private fun FilesTab(model: ManageModel) {
                     .animateItem(Motion.fast(), Motion.placement, Motion.fast()),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(PmsIcons.File, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(PmsIcons.File, null, tint = PmsTheme.colors.contentSubtle)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(file.attachment.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1123,8 +1121,8 @@ private fun FilesTab(model: ManageModel) {
                                 Res.string.files_purge_after,
                                 formatDate(file.purgeAfter.toLocalDateTime(TimeZone.currentSystemDefault()).date),
                             ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.caption,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
                 TextButton(onClick = { model.restore(file) }) { Text(stringResource(Res.string.action_restore)) }
@@ -1134,7 +1132,7 @@ private fun FilesTab(model: ManageModel) {
                     Icon(
                         PmsIcons.Delete,
                         stringResource(Res.string.attachment_delete_permanently),
-                        tint = MaterialTheme.colorScheme.error,
+                        tint = PmsTheme.colors.error,
                     )
                 }
             }

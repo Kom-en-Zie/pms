@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +30,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import nl.komenzie.pms.app.designsystem.Avatar
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.shared.comment.Mentions
 import nl.komenzie.pms.shared.user.UserDto
 
@@ -57,7 +57,7 @@ fun MentionTextField(
         remember(query, mentionable) {
             query?.let { (_, text) -> mentionable.filter { it.displayName.contains(text, ignoreCase = true) }.take(6) }.orEmpty()
         }
-    val mentionColor = MaterialTheme.colorScheme.tertiary
+    val mentionColor = PmsTheme.colors.contentEmphasis
     val transformation = remember(mentionColor) { MentionTransformation(mentionColor) }
     Box(modifier) {
         OutlinedTextField(

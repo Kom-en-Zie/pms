@@ -9,8 +9,8 @@ and sometimes in a dimmed auditorium during a service. Two goals drive every des
 
 ## Principles
 
-- **One primary action per screen.** Make it visually obvious (filled button or FAB). Secondary
-  actions go in overflow menus or detail screens.
+- **One primary action per screen.** Make it visually obvious (a primary button, or the floating
+  action on phones). Secondary actions go in overflow menus or detail screens.
 - **Fewer fields, smart defaults.** Only ask for what is needed now. Pre-fill what we can know
   (today's date, the current user, the last used value).
 - **Plain language.** Use the words the team uses, not database or technical terms. Short labels,
@@ -23,18 +23,18 @@ and sometimes in a dimmed auditorium during a service. Two goals drive every des
 
 ## Layout: mobile first, adaptive
 
-Use **Material 3 window size classes** (`currentWindowAdaptiveInfo()` from
-`material3-adaptive`) to adapt the layout, never the platform. A narrow desktop window should look
-like a phone.
+Use **window size classes** (`currentWindowAdaptiveInfo()` from `material3-adaptive`, or
+`isWide()`/`isExpanded()`) to adapt the layout, never the platform. A narrow desktop window should
+look like a phone.
 
 | Width class | Breakpoint | Typical device | Layout |
 |-------------|------------|----------------|--------|
-| Compact     | < 600 dp   | Phone (portrait) | Single pane, **bottom navigation bar** |
-| Medium      | 600–839 dp | Tablet, foldable, small window | Single or two panes, **navigation rail** |
-| Expanded+   | ≥ 840 dp   | Desktop, large tablet | **List-detail** two panes, navigation rail or drawer |
+| Compact     | < 600 dp   | Phone (portrait) | Single pane, **navigation bar at the bottom** |
+| Medium      | 600–839 dp | Tablet, foldable, small window | Single pane, **navigation bar at the top** |
+| Expanded+   | ≥ 840 dp   | Desktop, large tablet | **List-detail** two panes, navigation bar at the top |
 
-- Use `NavigationSuiteScaffold` (`material3-adaptive-navigation-suite`). It switches between bottom
-  bar and rail automatically.
+- `AppShell` places the black navigation bar (Tractie's navigation bar in Kom en Zie's colours)
+  at the top or bottom by width.
 - Keep **3 to 5 top-level destinations**.
 - On large screens, use the space for **more context** (list + detail side by side), not for
   stretched forms. Limit text and form content to a readable width (about 600–700 dp).
@@ -50,12 +50,19 @@ like a phone.
 
 ## Visual design
 
-- **Material 3** (`compose-material3`) is the component library and design language.
+- The design language is the NS's **Tractie** design system, built as PMS's own components in
+  `designsystem/` (ADR 0013). They are calm: thin borders, small radii (3, 6 and 12 dp), bold
+  headings, quiet hover and pressed tints, and no ripples.
+- The brand is **Kom en Zie**: black with the logo's gold-to-white gradient as the only accent
+  (primary buttons, the selected navigation item). Gold is never used as a flat colour. In the
+  light theme the gradient sits on black; in the dark theme the gradient is the fill.
 - Support **light and dark themes**, following the system setting. Dark mode is not a luxury
   for a team that often works in a dark auditorium.
 - Colour contrast meets **WCAG 2.2 AA**: 4.5:1 for text, 3:1 for large text and UI components.
 - Never use colour as the only signal. Pair it with an icon or text (e.g. status chips).
-- Use the Material type scale. Don't set custom font sizes in screens.
+- Use the type scale (`PmsTheme.type`: title, heading, subheading, body, bodySmall, label,
+  caption) and the colour roles (`PmsTheme.colors`). Don't set custom font sizes or colours in
+  screens.
 
 ## Motion
 

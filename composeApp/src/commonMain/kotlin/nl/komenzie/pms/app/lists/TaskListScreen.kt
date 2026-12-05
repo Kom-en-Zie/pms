@@ -21,20 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,15 +43,27 @@ import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
 import nl.komenzie.pms.app.designsystem.AvatarStack
+import nl.komenzie.pms.app.designsystem.Card
+import nl.komenzie.pms.app.designsystem.Checkbox
 import nl.komenzie.pms.app.designsystem.ConfirmDialog
+import nl.komenzie.pms.app.designsystem.DropdownMenu
+import nl.komenzie.pms.app.designsystem.DropdownMenuItem
 import nl.komenzie.pms.app.designsystem.DueDate
 import nl.komenzie.pms.app.designsystem.EmptyState
+import nl.komenzie.pms.app.designsystem.HorizontalDivider
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.IconButton
 import nl.komenzie.pms.app.designsystem.LoadContent
 import nl.komenzie.pms.app.designsystem.Motion
+import nl.komenzie.pms.app.designsystem.OutlinedTextField
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.PmsTopBar
 import nl.komenzie.pms.app.designsystem.PriorityFlag
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.StageChip
+import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.app.designsystem.formatDate
 import nl.komenzie.pms.app.designsystem.onEnter
 import nl.komenzie.pms.app.designsystem.onEscape
@@ -422,12 +420,12 @@ private fun TaskRows(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val rotation by animateFloatAsState(if (showCompleted) 0f else -90f, Motion.fast())
-                    Icon(PmsIcons.ExpandMore, null, Modifier.rotate(rotation), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(PmsIcons.ExpandMore, null, Modifier.rotate(rotation), tint = PmsTheme.colors.contentSubtle)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(Res.string.list_completed_count, done.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = PmsTheme.type.label,
+                        color = PmsTheme.colors.contentSubtle,
                     )
                 }
             }
@@ -456,8 +454,6 @@ fun QuickAdd(
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(PmsIcons.Add, null) },
         singleLine = true,
-        shape = MaterialTheme.shapes.large,
-        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
         modifier =
             modifier
                 .fillMaxWidth()
@@ -485,7 +481,7 @@ private fun TaskRow(
     val done = task.completedAt != null
     val fade by animateFloatAsState(if (done || pending) 0.55f else 1f, Motion.fast())
     val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        if (selected) PmsTheme.colors.selected else PmsTheme.colors.background,
         Motion.fast(),
     )
     val users by model.graph.users.users
@@ -505,7 +501,7 @@ private fun TaskRow(
             Column(Modifier.weight(1f).alpha(fade).padding(vertical = 8.dp)) {
                 Text(
                     task.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = PmsTheme.type.body,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -514,7 +510,7 @@ private fun TaskRow(
             }
             StageMenu(model.stage(task.stageId), stages, enabled = canEdit && !pending) { model.setStage(task, it) }
         }
-        HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        HorizontalDivider(Modifier.padding(start = 52.dp), color = PmsTheme.colors.borderSubtle)
     }
 }
 
@@ -531,11 +527,11 @@ fun TaskMeta(
         task.dueDate?.let { DueDate(it, task.completedAt != null) }
         if (task.subtaskCount > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(PmsIcons.Subtask, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(PmsIcons.Subtask, null, Modifier.size(14.dp), tint = PmsTheme.colors.contentSubtle)
                 Text(
                     task.subtaskCount.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PmsTheme.type.bodySmall,
+                    color = PmsTheme.colors.contentSubtle,
                 )
             }
         }
@@ -587,8 +583,8 @@ private fun Board(
             val column = byStage[stage.id].orEmpty().sortedWith(compareBy({ it.position }, { it.number }))
             Surface(
                 Modifier.width(280.dp).fillMaxHeight(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = MaterialTheme.shapes.large,
+                color = PmsTheme.colors.backgroundSunken,
+                shape = PmsTheme.shapes.large,
             ) {
                 Column(Modifier.padding(8.dp)) {
                     Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -596,8 +592,8 @@ private fun Board(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             column.size.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = PmsTheme.type.bodySmall,
+                            color = PmsTheme.colors.contentSubtle,
                         )
                     }
                     if (canEdit && stage.category == StageCategory.NOT_STARTED && stage.id ==
@@ -616,23 +612,13 @@ private fun Board(
                             Card(
                                 onClick = { open(task) },
                                 enabled = task.id !in pending,
-                                colors =
-                                    CardDefaults.cardColors(
-                                        containerColor =
-                                            if (task.id ==
-                                                selected
-                                            ) {
-                                                MaterialTheme.colorScheme.secondaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerLowest
-                                            },
-                                    ),
+                                selected = task.id == selected,
                                 modifier = Modifier.fillMaxWidth().animateItem(Motion.fast(), Motion.placement, Motion.fast()),
                             ) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
                                         task.title,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = PmsTheme.type.body,
                                         maxLines = 3,
                                         overflow = TextOverflow.Ellipsis,
                                     )

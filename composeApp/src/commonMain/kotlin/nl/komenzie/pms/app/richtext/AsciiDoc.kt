@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +24,9 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import nl.komenzie.pms.app.designsystem.AttachmentImage
+import nl.komenzie.pms.app.designsystem.PmsTheme
+import nl.komenzie.pms.app.designsystem.Surface
+import nl.komenzie.pms.app.designsystem.Text
 import nl.komenzie.pms.shared.attachment.AttachmentReferences
 import kotlin.uuid.Uuid
 
@@ -236,20 +236,20 @@ fun AsciiDocText(
     modifier: Modifier = Modifier,
 ) {
     val blocks = remember(text) { AsciiDoc.parse(text) }
-    val link = MaterialTheme.colorScheme.primary
-    val mention = MaterialTheme.colorScheme.tertiary
+    val link = PmsTheme.colors.contentEmphasis
+    val mention = PmsTheme.colors.contentEmphasis
     SelectionContainer(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             for (block in blocks) {
                 when (block) {
                     is AsciiBlock.Paragraph -> {
-                        Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = MaterialTheme.typography.bodyMedium)
+                        Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = PmsTheme.type.body)
                     }
 
                     is AsciiBlock.Heading -> {
                         Text(
                             AsciiDoc.inline(block.text, link, mention, onOpenAttachment),
-                            style = if (block.level <= 2) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                            style = if (block.level <= 2) PmsTheme.type.subheading else PmsTheme.type.label,
                         )
                     }
 
@@ -258,9 +258,9 @@ fun AsciiDocText(
                             Text(
                                 if (block.ordered) "–" else "•",
                                 modifier = Modifier.padding(end = 8.dp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = PmsTheme.colors.contentSubtle,
                             )
-                            Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = MaterialTheme.typography.bodyMedium)
+                            Text(AsciiDoc.inline(block.text, link, mention, onOpenAttachment), style = PmsTheme.type.body)
                         }
                     }
 
@@ -273,14 +273,14 @@ fun AsciiDocText(
                         if (id != null) {
                             AttachmentImage(id, block.alt, onClick = { onOpenAttachment(id) })
                         } else {
-                            Text(block.alt.ifEmpty { block.target }, style = MaterialTheme.typography.bodyMedium)
+                            Text(block.alt.ifEmpty { block.target }, style = PmsTheme.type.body)
                         }
                     }
 
                     is AsciiBlock.Code -> {
-                        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.small) {
+                        Surface(color = PmsTheme.colors.emphasisSecondary, shape = PmsTheme.shapes.small) {
                             Box(Modifier.fillMaxWidth().padding(10.dp)) {
-                                Text(block.text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                                Text(block.text, fontFamily = FontFamily.Monospace, style = PmsTheme.type.bodySmall)
                             }
                         }
                     }

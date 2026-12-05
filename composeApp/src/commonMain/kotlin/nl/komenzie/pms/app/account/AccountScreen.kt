@@ -10,19 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,11 +32,20 @@ import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
+import nl.komenzie.pms.app.designsystem.AssistChip
 import nl.komenzie.pms.app.designsystem.Avatar
+import nl.komenzie.pms.app.designsystem.Button
+import nl.komenzie.pms.app.designsystem.Icon
+import nl.komenzie.pms.app.designsystem.OutlinedButton
 import nl.komenzie.pms.app.designsystem.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.PmsTheme
 import nl.komenzie.pms.app.designsystem.ReadableWidth
+import nl.komenzie.pms.app.designsystem.Scaffold
 import nl.komenzie.pms.app.designsystem.SectionHeader
+import nl.komenzie.pms.app.designsystem.Switch
+import nl.komenzie.pms.app.designsystem.Text
+import nl.komenzie.pms.app.designsystem.TextButton
 import nl.komenzie.pms.app.designsystem.formatRelative
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.account_admin
@@ -146,12 +147,12 @@ fun AccountScreen(onLogout: () -> Unit) {
                     Avatar(me.user.displayName, 56.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(me.user.displayName, style = MaterialTheme.typography.titleLarge)
+                        Text(me.user.displayName, style = PmsTheme.type.heading)
                         me.email?.let {
                             Text(
                                 it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = PmsTheme.type.body,
+                                color = PmsTheme.colors.contentSubtle,
                             )
                         }
                     }
@@ -193,12 +194,12 @@ fun AccountScreen(onLogout: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (session.current) stringResource(Res.string.account_this_device) else browserName(session.userAgent),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = PmsTheme.type.body,
                         )
                         Text(
                             stringResource(Res.string.account_last_seen, formatRelative(session.lastSeenAt)),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = PmsTheme.type.caption,
+                            color = PmsTheme.colors.contentSubtle,
                         )
                     }
                     if (!session.current) TextButton(onClick = { model.revoke(session) }) { Text(stringResource(Res.string.action_logout)) }
@@ -206,9 +207,8 @@ fun AccountScreen(onLogout: () -> Unit) {
             }
             item(key = "logout") {
                 Box(Modifier.padding(vertical = 16.dp)) {
-                    Button(onClick = onLogout, colors = ButtonDefaults.filledTonalButtonColors()) {
-                        Icon(PmsIcons.Logout, null)
-                        Spacer(Modifier.width(8.dp))
+                    OutlinedButton(onClick = onLogout) {
+                        Icon(PmsIcons.Logout, null, Modifier.size(20.dp))
                         Text(stringResource(Res.string.action_logout))
                     }
                 }
@@ -232,14 +232,14 @@ fun AccountScreen(onLogout: () -> Unit) {
                             account.email?.let {
                                 Text(
                                     it,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = PmsTheme.type.caption,
+                                    color = PmsTheme.colors.contentSubtle,
                                     maxLines = 1,
                                 )
                             }
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(Res.string.account_user_admin), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(Res.string.account_user_admin), style = PmsTheme.type.caption)
                             Switch(
                                 account.isAdmin,
                                 onCheckedChange = { model.updateUser(account, UpdateUserRequest(isAdmin = it)) },
@@ -247,7 +247,7 @@ fun AccountScreen(onLogout: () -> Unit) {
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(Res.string.account_user_active), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(Res.string.account_user_active), style = PmsTheme.type.caption)
                             Switch(
                                 account.user.isActive,
                                 onCheckedChange = { model.updateUser(account, UpdateUserRequest(isActive = it)) },
