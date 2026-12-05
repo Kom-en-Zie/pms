@@ -82,6 +82,7 @@ import nl.komenzie.pms.app.designsystem.isWide
 import nl.komenzie.pms.app.lists.TaskListScreen
 import nl.komenzie.pms.app.manage.ManageSpaceScreen
 import nl.komenzie.pms.app.mytasks.MyTasksScreen
+import nl.komenzie.pms.app.navigation.Direction
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.navigation.Tab
 import nl.komenzie.pms.app.notifications.NotificationsPanel
@@ -418,7 +419,7 @@ private fun Screens(onLogout: () -> Unit) {
     AnimatedContent(
         targetState = frame,
         contentKey = { it.tab to it.main },
-        transitionSpec = { screenTransition(nav.forward) },
+        transitionSpec = { screenTransition(nav.direction) },
         modifier = Modifier.fillMaxSize(),
     ) { target ->
         val main = target.main
@@ -465,10 +466,15 @@ private fun RouteScreen(
     }
 }
 
-/** A short slide plus fade; content is interactive immediately. */
-private fun screenTransition(forward: Boolean): ContentTransform {
-    val direction = if (forward) 1 else -1
-    return (slideInHorizontally(Motion.normal()) { width -> direction * width / 10 } + fadeIn(Motion.normal())) togetherWith
+/** A short slide plus fade, in the direction of the move (only a fade for another space); content is interactive immediately. */
+private fun screenTransition(direction: Direction): ContentTransform {
+    val sign =
+        when (direction) {
+            Direction.FORWARD -> 1
+            Direction.BACK -> -1
+            Direction.NONE -> return fadeIn(Motion.normal()) togetherWith fadeOut(Motion.fast())
+        }
+    return (slideInHorizontally(Motion.normal()) { width -> sign * width / 10 } + fadeIn(Motion.normal())) togetherWith
         fadeOut(Motion.fast())
 }
 

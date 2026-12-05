@@ -113,7 +113,13 @@ val Route.spaceOfPage: Uuid?
             else -> null
         }
 
-/** The tabs of the navigation bar, each with its own back stack, for the selected space. */
+/** How the screen changed: deeper or to a tab on the right (forward), back, or neither (another space). */
+enum class Direction { FORWARD, BACK, NONE }
+
+/**
+ * The tabs of the navigation bar, each with its own back stack, for the selected space. Declared
+ * in the order of the bar (account is the button on the far right): transitions follow it.
+ */
 enum class Tab {
     HOME,
     SECTIONS,
@@ -170,8 +176,8 @@ class Navigator(
 
     val current: Route get() = stack.last()
 
-    /** Whether the last change went deeper (for the direction of the transition). */
-    var forward by mutableStateOf(true)
+    /** Which way the last change went, for the screen transition. */
+    var direction by mutableStateOf(Direction.FORWARD)
         private set
 
     init {
@@ -193,7 +199,7 @@ class Navigator(
         target: Tab = tab.takeIf { it != Tab.ACCOUNT } ?: Tab.HOME,
     ) {
         if (id == space && target == tab && stack.size == 1) return
-        forward = true
+        direction = Direction.NONE
         space = id
         resetStacks()
         tab = target
@@ -202,7 +208,7 @@ class Navigator(
 
     fun push(route: Route) {
         if (route == current) return
-        forward = true
+        direction = Direction.FORWARD
         stacks[tab] = stack + route
         history?.push(route.location)
     }
@@ -220,21 +226,25 @@ class Navigator(
     }
 
     fun select(target: Tab) {
-        forward = true
         if (target == tab) {
             // Tapping the current tab again goes back to its start.
             if (stack.size > 1) {
+                direction = Direction.BACK
                 stacks[tab] = listOf(tab.root(space))
                 history?.push(current.location)
             }
             return
         }
+        direction = sideways(target)
         tab = target
         history?.push(current.location)
     }
 
+    /** A tab to the right of the current one comes in from the right, one to the left from the left. */
+    private fun sideways(target: Tab) = if (target.ordinal > tab.ordinal) Direction.FORWARD else Direction.BACK
+
     private fun pop() {
-        forward = false
+        direction = Direction.BACK
         stacks[tab] = stack.dropLast(1)
     }
 
@@ -243,20 +253,20 @@ class Navigator(
         Tab.of(route)?.let { rootTab ->
             val pageSpace = route.spaceOfPage
             if (pageSpace != null && pageSpace != space) {
-                forward = false
+                direction = Direction.NONE
                 space = pageSpace
                 resetStacks()
                 tab = rootTab
                 return
             }
             if (rootTab != tab) {
-                forward = false
+                direction = sideways(rootTab)
                 tab = rootTab
                 return
             }
         }
         val index = stack.lastIndexOf(route)
-        forward = index < 0
+        direction = if (index < 0) Direction.FORWARD else Direction.BACK
         stacks[tab] = if (index >= 0) stack.take(index + 1) else stack + route
     }
 
