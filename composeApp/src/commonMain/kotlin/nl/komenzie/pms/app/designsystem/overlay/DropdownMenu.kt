@@ -26,8 +26,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -82,7 +85,10 @@ fun DropdownMenu(
     }
 }
 
-/** A row in a [DropdownMenu]: 40 dp high, an optional icon before and after the text. */
+/**
+ * A row in a [DropdownMenu]: 40 dp high, an optional icon before and after the text. [selected]
+ * marks the row the keyboard is on, in menus driven from a text field.
+ */
 @Composable
 fun DropdownMenuItem(
     text: @Composable () -> Unit,
@@ -91,12 +97,15 @@ fun DropdownMenuItem(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
+    selected: Boolean = false,
 ) {
     val colors = PmsTheme.colors
     CompositionLocalProvider(LocalContentColor provides if (enabled) colors.content else colors.placeholder) {
         Row(
             modifier
                 .fillMaxWidth()
+                .background(if (selected) colors.selected else Color.Transparent)
+                .semantics { this.selected = selected }
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = Space.M),

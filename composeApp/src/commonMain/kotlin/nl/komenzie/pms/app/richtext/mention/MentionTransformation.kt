@@ -9,15 +9,14 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
+import nl.komenzie.pms.shared.comment.Mentions
 
 /** Shows `mention:<id>[Name]` as a highlighted "@Name" while keeping the macro in the text. */
 internal class MentionTransformation(
     private val color: Color,
 ) : VisualTransformation {
-    private val macro = Regex("""mention:[0-9a-fA-F-]{36}\[((?:\\]|[^\]])*)]""")
-
     override fun filter(text: AnnotatedString): TransformedText {
-        val matches = macro.findAll(text.text).toList()
+        val matches = Mentions.MACRO.findAll(text.text).toList()
         if (matches.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
         // Segments: (original range, transformed range).
         val segments = ArrayList<Pair<IntRange, IntRange>>()
@@ -28,7 +27,7 @@ internal class MentionTransformation(
                     append(text.text.substring(last, m.range.first))
                     val start = length
                     withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold, background = color.copy(alpha = 0.10f))) {
-                        append("@" + m.groupValues[1].replace("\\]", "]"))
+                        append("@" + m.groupValues[2].replace("\\]", "]"))
                     }
                     segments += m.range to (start until length)
                     last = m.range.last + 1

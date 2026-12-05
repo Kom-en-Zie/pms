@@ -25,6 +25,9 @@ object Mentions {
             .map { Uuid.parse(it.groupValues[2].lowercase()) }
             .toCollection(LinkedHashSet())
 
+    /** A whole macro on one line: group 1 is the id, group 2 the name (with `]` escaped). */
+    val MACRO = Regex("""mention:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\[((?:\\]|[^\]\n])*)]""")
+
     /** The macro for a mention; `]` in the name is escaped so it can't end the macro early. */
     fun macro(
         userId: Uuid,

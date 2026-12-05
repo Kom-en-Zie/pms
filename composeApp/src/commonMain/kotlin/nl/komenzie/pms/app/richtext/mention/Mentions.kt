@@ -2,6 +2,7 @@ package nl.komenzie.pms.app.richtext.mention
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import nl.komenzie.pms.shared.comment.MentionEdits
 import nl.komenzie.pms.shared.comment.Mentions
 import nl.komenzie.pms.shared.user.UserDto
 
@@ -25,4 +26,18 @@ fun insertMention(
     val macro = Mentions.macro(user.id, user.displayName) + " "
     val text = value.text.substring(0, start) + macro + value.text.substring(value.selection.start)
     return TextFieldValue(text, TextRange(start + macro.length))
+}
+
+/**
+ * [next], the field's result of an edit to [previous], with every mention kept whole (see
+ * [MentionEdits]): Backspace after "@Anna" removes the whole mention. Edits it leaves alone keep
+ * their state, such as text still being composed.
+ */
+fun keepMentionsWhole(
+    previous: TextFieldValue,
+    next: TextFieldValue,
+): TextFieldValue {
+    val after = MentionEdits.State(next.text, next.selection.start, next.selection.end)
+    val kept = MentionEdits.keepWhole(MentionEdits.State(previous.text, previous.selection.start, previous.selection.end), after)
+    return if (kept == after) next else TextFieldValue(kept.text, TextRange(kept.start, kept.end))
 }

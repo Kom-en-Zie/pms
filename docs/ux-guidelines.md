@@ -98,7 +98,10 @@ Animations confirm what happened; they never make anyone wait.
   `Motion` specs). Screens slide in a short distance and fade.
 - Changes show immediately (optimistic updates); the server catches up.
 - Repetitive work should not need the mouse: quick-add fields keep focus after Enter, Escape
-  cancels inline edits, Ctrl/Cmd+Enter posts comments and saves descriptions.
+  cancels inline edits, Ctrl/Cmd+Enter posts comments and saves descriptions. In the @-suggestions
+  the first person is highlighted; Tab, Shift+Tab or the arrow keys move the highlight, Enter picks
+  and Escape closes them. A mention in a text field edits as one character and one word
+  (Backspace, Option/Ctrl+Backspace, the arrow keys), never as the code behind it.
 
 ## Accessibility
 
