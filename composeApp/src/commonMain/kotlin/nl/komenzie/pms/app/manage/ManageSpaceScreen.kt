@@ -92,6 +92,7 @@ import nl.komenzie.pms.app.resources.action_delete
 import nl.komenzie.pms.app.resources.action_move_down
 import nl.komenzie.pms.app.resources.action_move_up
 import nl.komenzie.pms.app.resources.action_remove
+import nl.komenzie.pms.app.resources.action_rename
 import nl.komenzie.pms.app.resources.action_restore
 import nl.komenzie.pms.app.resources.action_unarchive
 import nl.komenzie.pms.app.resources.archived
@@ -121,6 +122,7 @@ import nl.komenzie.pms.app.resources.manage_settings
 import nl.komenzie.pms.app.resources.manage_workflows
 import nl.komenzie.pms.app.resources.name
 import nl.komenzie.pms.app.resources.nav_settings
+import nl.komenzie.pms.app.resources.org_name
 import nl.komenzie.pms.app.resources.permission_comment
 import nl.komenzie.pms.app.resources.permission_edit
 import nl.komenzie.pms.app.resources.permission_manage
@@ -404,7 +406,7 @@ fun ManageSpaceScreen(id: Uuid) {
     val spaces by model.spaces.state.collectAsState()
     val space = spaces.valueOrNull?.firstOrNull { it.id == id }
     var tab by rememberSaveable(id) { mutableStateOf(ManageTab.GENERAL) }
-    val tabs = ManageTab.entries.filter { space?.kind != SpaceKind.GLOBAL || it != ManageTab.GENERAL }
+    val tabs = ManageTab.entries
 
     Scaffold(
         topBar = { PmsCenteredTopBar(stringResource(Res.string.nav_settings)) },
@@ -440,12 +442,20 @@ private fun GeneralTab(
 ) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    // The global space is Kom en Zie itself: it keeps its name and can't be archived or deleted.
+    val global = space.kind == SpaceKind.GLOBAL
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
             Column(Modifier.widthIn(max = ReadableWidth), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(space.name, style = PmsTheme.type.heading, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { renaming = true }) { Icon(PmsIcons.Edit, null) }
+                    Text(
+                        if (global) stringResource(Res.string.org_name) else space.name,
+                        style = PmsTheme.type.heading,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!global) {
+                        IconButton(onClick = { renaming = true }) { Icon(PmsIcons.Edit, stringResource(Res.string.action_rename)) }
+                    }
                 }
                 EditableRichText(
                     text = space.description,
@@ -454,14 +464,16 @@ private fun GeneralTab(
                     onSave = { model.updateSpace(UpdateSpaceRequest(description = it)) },
                     onOpenAttachment = { model.graph.platform.openInNewTab(model.graph.api.contentUrl(it)) },
                 )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.manage_archive_space), modifier = Modifier.weight(1f))
-                    Switch(space.archivedAt != null, onCheckedChange = { model.updateSpace(UpdateSpaceRequest(archived = it)) })
-                }
-                TextButton(onClick = { deleting = true }, destructive = true) {
-                    Icon(PmsIcons.Delete, null, Modifier.size(20.dp))
-                    Text(stringResource(Res.string.manage_delete_space))
+                if (!global) {
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(Res.string.manage_archive_space), modifier = Modifier.weight(1f))
+                        Switch(space.archivedAt != null, onCheckedChange = { model.updateSpace(UpdateSpaceRequest(archived = it)) })
+                    }
+                    TextButton(onClick = { deleting = true }, destructive = true) {
+                        Icon(PmsIcons.Delete, null, Modifier.size(20.dp))
+                        Text(stringResource(Res.string.manage_delete_space))
+                    }
                 }
             }
         }

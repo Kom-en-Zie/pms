@@ -62,6 +62,35 @@ class SpaceApiTest {
     }
 
     @Test
+    fun `the global space cannot be archived or deleted`() {
+        val token = devLogin()
+        val global = spaces + "/" + WellKnownIds.GLOBAL_SPACE
+        given()
+            .cookie(SESSION_COOKIE, token)
+            .contentType(ContentType.JSON)
+            .body("""{"archived":true}""")
+            .patch(global)
+            .then()
+            .statusCode(400)
+            .contentType("application/problem+json")
+            .body("errors[0].field", equalTo("archived"))
+            .body("errors[0].code", equalTo("global_space"))
+        given()
+            .cookie(SESSION_COOKIE, token)
+            .delete(global)
+            .then()
+            .statusCode(409)
+            .contentType("application/problem+json")
+            .body("code", equalTo("space.global"))
+        given()
+            .cookie(SESSION_COOKIE, token)
+            .get(spaces)
+            .then()
+            .statusCode(200)
+            .body("find { it.kind == 'GLOBAL' }.archivedAt", equalTo(null))
+    }
+
+    @Test
     fun `sibling names are unique`() {
         val token = devLogin()
         val name = "Audio ${UUID.randomUUID()}"

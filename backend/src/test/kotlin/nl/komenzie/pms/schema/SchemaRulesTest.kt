@@ -55,6 +55,23 @@ class SchemaRulesTest {
     }
 
     @Test
+    fun `the global space cannot be archived or deleted`() {
+        val archived =
+            failureMessage {
+                SpaceEntity
+                    .findById(
+                        WellKnownIds.GLOBAL_SPACE.toJava(),
+                    )!!
+                    .also { it.archivedAt = java.time.Instant.now() }
+                    .persistAndFlush()
+            }
+        assertTrue("ck_space_global_not_archived" in archived, archived)
+
+        val deleted = failureMessage { SpaceEntity.findById(WellKnownIds.GLOBAL_SPACE.toJava())!!.delete().also { SpaceEntity.flush() } }
+        assertTrue("ck_space_global_not_deleted" in deleted || "cannot be deleted" in deleted, deleted)
+    }
+
+    @Test
     fun `subtasks move along when their parent moves to another list`() {
         val space = Fixtures.space()
         val from = Fixtures.list(space)
