@@ -1,6 +1,6 @@
 # 0006. Defer authentication, plan for Planning Center OIDC
 
-- Status: Accepted
+- Status: Accepted; the session design is superseded by [0010](0010-pms-sessions-and-planning-center-login.md)
 - Date: 2026-11-25
 
 ## Context

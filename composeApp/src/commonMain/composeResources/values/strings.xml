@@ -1,3 +1,33 @@
 <resources>
     <string name="app_name">PMS</string>
+    <string name="app_tagline">Projecten en taken van de technische teams van Kom en Zie</string>
+
+    <!-- Login -->
+    <string name="login_planning_center">Inloggen met Planning Center</string>
+    <string name="login_developer">Inloggen als %1$s</string>
+    <string name="login_developer_hint">Alleen voor ontwikkeling</string>
+    <string name="login_unavailable">Inloggen is nog niet ingesteld. Vraag een beheerder om hulp.</string>
+    <string name="login_error_wrong_organization">Dit Planning Center-account hoort niet bij Kom en Zie.</string>
+    <string name="login_error_no_access">Je hebt nog geen toegang tot PMS. Vraag je teamleider om toegang.</string>
+    <string name="login_error_generic">Inloggen is niet gelukt. Probeer het opnieuw.</string>
+
+    <!-- General -->
+    <string name="loading">Laden…</string>
+    <string name="error_server_unreachable">De server is niet bereikbaar. Controleer je verbinding.</string>
+    <string name="action_retry">Opnieuw proberen</string>
+    <string name="action_logout">Uitloggen</string>
+
+    <!-- Home -->
+    <string name="home_logged_in_as">Ingelogd als %1$s</string>
+    <string name="home_spaces">Spaces</string>
+    <string name="home_no_spaces">Je hebt nog geen toegang tot een space. Vraag je teamleider om toegang.</string>
+    <string name="live_connected">Live</string>
+    <string name="live_connecting">Verbinden…</string>
+    <string name="live_disconnected">Offline</string>
+
+    <!-- Permission levels -->
+    <string name="permission_view">Bekijken</string>
+    <string name="permission_comment">Reageren</string>
+    <string name="permission_edit">Bewerken</string>
+    <string name="permission_manage">Beheren</string>
 </resources>

@@ -71,7 +71,8 @@ composeApp  nl.komenzie.pms.app                  App(), navigation graph, DI wir
             nl.komenzie.pms.app.<feature>        <Feature>Screen.kt, <Feature>ViewModel.kt, <Feature>Repository.kt
 ```
 
-The feature names above are only examples. The actual features have not been defined yet.
+The domain packages (`space`, `workflow`, `property`, `list`, `task`, `comment`, `attachment`, ...)
+are described in the [domain model](domain-model.md).
 
 ## Runtime topology
 
@@ -79,13 +80,15 @@ The feature names above are only examples. The actual features have not been def
 flowchart LR
     user["Browser"] -->|HTTP :8080| nginx["frontend<br/>nginx"]
     nginx -->|"/ (static)"| bundle[("Wasm bundle")]
-    nginx -->|"/api/*"| backend["backend<br/>Quarkus :8080"]
+    nginx -->|"/api/*, WebSocket /api/live"| backend["backend<br/>Quarkus :8080"]
     backend -->|JDBC| db[("db<br/>PostgreSQL 19")]
 ```
 
 - The **frontend** container serves the static Wasm bundle and reverse-proxies `/api/*` to the
   backend. The browser only sees one origin, so there is **no CORS**. When authentication arrives,
   session cookies will just work.
+- **Live updates** use one WebSocket per client at `/api/live`, through the same proxy
+  ([ADR 0011](adr/0011-live-updates-over-websockets.md)).
 - The **backend** and **db** containers are not published to the host. Only nginx is.
 - **TLS** is terminated outside this stack, by whatever reverse proxy the hosting environment
   provides. The hosting target is still an open question (see the [roadmap](roadmap.md)).
@@ -99,7 +102,11 @@ flowchart LR
 - **Identifiers** are UUIDs (`kotlin.uuid.Uuid`) serialised as strings.
 - **Time** uses kotlinx-datetime: `Instant` for moments, `LocalDate`/`LocalDateTime` for calendar
   values, serialised as ISO-8601 strings. Store moments as `timestamptz`.
-- **Errors** use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`).
+- **Errors** use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`),
+  with a stable `code` and validation `errors` (`ProblemDetails` in `:shared`). Throw a
+  `ProblemException` subclass in the backend.
+- **Writes** that change visible data call `ChangePublisher.publish` in the same transaction, so
+  other devices update live.
 - **Versioning**: no version prefix while the only client is the web app, which is always deployed
   together with the backend. Only make additive, backwards-compatible changes. Introduce explicit
   versioning before the first mobile release, because old app versions stay installed on devices.
@@ -112,6 +119,11 @@ flowchart LR
 - **Flyway owns the schema.** Migrations live in `backend/src/main/resources/db/migration` and run at
   startup. Hibernate is configured with `schema-management.strategy=none` and never alters the schema.
 - **Hibernate ORM with Panache (Kotlin)** handles data access. Entities stay inside the backend.
+  Columns are snake_case (`PhysicalNamingStrategySnakeCaseImpl`); foreign keys are plain `UUID`
+  properties rather than JPA relations. `jsonb` columns are mapped as raw JSON strings and
+  (de)serialised with `PmsJson` in the mappers.
+- Tests run with `schema-management.strategy=validate`, so an entity that doesn't match the
+  migrations fails the build.
 
 ## Configuration
 

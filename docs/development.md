@@ -36,6 +36,10 @@ Run the backend and the web app in two terminals:
 ./gradlew :composeApp:wasmJsBrowserDevelopmentRun --continuous
 ```
 
+Open <http://localhost:8081> and click **"Inloggen als developer-admin"**. The development login
+only exists in dev and test mode (see [authentication](authentication.md#development-login)).
+Changes appear live in every open tab or device through the WebSocket at `/api/live`.
+
 Useful dev-mode URLs:
 
 - Dev UI: <http://localhost:8080/q/dev-ui>
@@ -74,7 +78,8 @@ doesn't match the schema, add a migration.
 
 - **shared**: `kotlin.test` in `commonTest`. These tests run on the JVM and Wasm.
 - **backend**: `@QuarkusTest` with REST Assured, against a real PostgreSQL started by Dev Services.
-  Don't mock the database.
+  Don't mock the database. Log in with `devLogin()`, create data with `Fixtures`. Hibernate validates
+  every entity against the migrated schema when the tests start.
 - **composeApp**: unit-test view models and repositories in `commonTest`, with `kotlinx-coroutines-test`.
 
 CI (`.github/workflows/ci.yml`) runs `spotlessCheck build` and builds both Docker images on every

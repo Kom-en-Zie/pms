@@ -27,8 +27,16 @@ dependencies {
     implementation(libs.quarkus.flyway)
     implementation(libs.quarkus.flyway.postgresql)
 
+    // Login: Planning Center via OpenID Connect (only for the login handshake, see docs/authentication.md).
+    implementation(libs.quarkus.oidc)
+
+    // Live updates to every open client (docs/adr/0011-live-updates-over-websockets.md).
+    implementation(libs.quarkus.websockets.next)
+
     // Operations
     implementation(libs.quarkus.smallrye.health)
+    // Housekeeping jobs (expired sessions, old change events).
+    implementation(libs.quarkus.scheduler)
 
     testImplementation(libs.quarkus.junit)
     testImplementation(libs.rest.assured)
@@ -49,6 +57,8 @@ allOpen {
     annotation("jakarta.enterprise.context.ApplicationScoped")
     annotation("jakarta.enterprise.context.RequestScoped")
     annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.MappedSuperclass")
+    annotation("jakarta.persistence.Embeddable")
     annotation("io.quarkus.test.junit.QuarkusTest")
 }
 

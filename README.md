@@ -5,8 +5,10 @@
 PMS is the project management system for the technical teams of **Kom en Zie**, mainly the
 media team.
 
-> **Status: foundation only.** The frameworks, build, Docker setup and documentation are in place.
-> No features exist yet. See the [roadmap](docs/roadmap.md).
+> **Status: data model, login and live updates.** The [domain model](docs/domain-model.md) (spaces,
+> sections and projects, tasks, properties, comments, attachments), sessions with a development login
+> and Planning Center login, and live updates over WebSockets are in place. Feature screens come
+> next. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 
@@ -29,8 +31,8 @@ media team.
 | Build    | Gradle 9 (Kotlin DSL, version catalog) · JDK 25 (latest LTS)               |
 
 Clients: **web** for now. **Android and iOS** are planned, using the same Compose code.
-Authentication: **none during the first development phase**. OIDC with Planning Center comes later
-(see [authentication](docs/authentication.md)).
+Login: **Planning Center** (OIDC), plus a development login on localhost. See
+[authentication](docs/authentication.md).
 
 ## Repository layout
 
@@ -73,8 +75,9 @@ See the [development guide](docs/development.md) for the full workflow.
 ## Documentation
 
 - [Architecture](docs/architecture.md): modules, code sharing, runtime topology, conventions
+- [Domain model](docs/domain-model.md): spaces, access, workflows, properties, lists, tasks, attachments
 - [Development guide](docs/development.md): setup, daily workflow, migrations, testing
-- [Authentication](docs/authentication.md): phase 1 (none) and phase 2 (Planning Center OIDC)
+- [Authentication](docs/authentication.md): sessions, development login, Planning Center login
 - [UX guidelines](docs/ux-guidelines.md): simplicity, mobile first, adaptive layouts
 - [Roadmap](docs/roadmap.md): phases and open questions
 - [Architecture decision records](docs/adr/README.md)

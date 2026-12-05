@@ -38,6 +38,9 @@ docker compose up --build                           # full stack on :8080 (needs
 - REST endpoints live under `/api`. JSON uses kotlinx.serialization. Errors use RFC 9457 problem details.
 - UI: mobile first and simple (docs/ux-guidelines.md). Use window size classes, not platform checks.
   Strings go in `composeResources`, Dutch by default.
-- Auth is deliberately absent in phase 1. Still use Quarkus security annotations and the planned
-  `CurrentUser` abstraction (docs/authentication.md).
+- Endpoints use `@Authenticated`/`@RolesAllowed`, `CurrentUser` and `AccessService` for space
+  permissions (docs/authentication.md). Never read the user from headers or parameters.
+- Data model: docs/domain-model.md. Every write that changes visible data calls
+  `ChangePublisher.publish` in the same transaction (live updates). Every change to a task
+  description, comment or property value calls `TaskAttachmentIndexer.reindex`.
 - Significant architectural changes need an ADR in `docs/adr/`.

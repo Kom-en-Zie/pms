@@ -1,6 +1,6 @@
 # Roadmap
 
-## Phase 0: Foundation ✅ (current)
+## Phase 0: Foundation ✅
 
 - Gradle multi-module build: `shared`, `backend`, `composeApp`
 - Quarkus backend wired for PostgreSQL, Flyway, OpenAPI and health checks
@@ -9,20 +9,26 @@
 - CI (lint, build, test, Docker images) and Dependabot
 - Documentation and architecture decision records
 
-## Phase 1: First features (development, no authentication)
+## Phase 1: Data model, login and live updates (current)
 
-- Define the first feature set together with the media team (see open questions)
-- Design system: theme (light/dark), typography, core components
-- App shell: adaptive navigation (`NavigationSuiteScaffold`), routing, error/loading patterns
-- Development identity and `CurrentUser` abstraction (see [authentication](authentication.md#phase-1-development-no-authentication))
-- First domain features, end to end: migration → entity → service → REST → shared DTO → screen
+- ✅ [Domain model](domain-model.md): space tree with GLOBAL root, inherited access and settings,
+  workflows and stages, properties, sections and projects, tasks and subtasks, comments,
+  attachments, activity, notifications, saved views
+- ✅ Sessions, development login, `CurrentUser`, space permissions (`AccessService`)
+- ✅ Planning Center login and membership sync (implemented, to be tested once the OAuth
+  application exists, see [authentication](authentication.md#planning-center-login))
+- ✅ Live updates over a WebSocket with catch-up after reconnects
+- ✅ Login screen and a first home screen with the space tree
+- Design system and app shell: adaptive navigation (`NavigationSuiteScaffold`), routing,
+  error/loading patterns
+- REST API and screens per feature: spaces and access, workflows, properties, lists, tasks,
+  comments, attachment upload/download (storage volume), AsciiDoc rendering
 
-## Phase 2: Authentication with Planning Center
+## Phase 2: Production with Planning Center
 
-- Resolve the [open questions](authentication.md#open-questions-resolve-before-implementing)
-- `quarkus-oidc` in web-app (BFF) mode with Planning Center
-- Map Planning Center identities to PMS users, and define roles and permissions
-- First production deployment (only after this phase, see the phase 1 warning)
+- Register the Planning Center OAuth application and test the login end to end
+- Decide on periodic membership sync and the login policy
+- First production deployment (only after this phase)
 
 ## Phase 3: Mobile apps
 
@@ -38,6 +44,6 @@
 | Scope | Which features does the media team need first? Which other technical teams follow? |
 | Hosting | Where will PMS run in production (own server, VPS, cloud)? Who maintains it? Where are backups stored? |
 | Language | Is Dutch-only UI enough, or is English needed as well? |
-| Roles | Which roles and permissions exist (e.g. admin, team lead, volunteer)? |
-| Planning Center | Beyond login, should PMS read data from Planning Center (people, teams, service plans)? |
+| Planning Center | Should PMS link projects to Services plans or Calendar events (`external_link` is ready)? |
+| Attachments | Where are files stored in production, and how large may they be? |
 | Web support | Do we need a JavaScript fallback for browsers without WasmGC (very old phones)? |

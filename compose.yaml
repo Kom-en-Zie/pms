@@ -37,6 +37,18 @@ services:
       PMS_DB_URL: jdbc:postgresql://db:5432/${PMS_DB_NAME:-pms}
       PMS_DB_USER: ${PMS_DB_USER:-pms}
       PMS_DB_PASSWORD: ${PMS_DB_PASSWORD:?Set PMS_DB_PASSWORD in .env (copy .env.example)}
+      # Planning Center login (docs/authentication.md). Off until the OAuth application exists.
+      PMS_PCO_ENABLED: ${PMS_PCO_ENABLED:-false}
+      PMS_PCO_CLIENT_ID: ${PMS_PCO_CLIENT_ID:-}
+      PMS_PCO_CLIENT_SECRET: ${PMS_PCO_CLIENT_SECRET:-}
+      PMS_PCO_ORGANIZATION_ID: ${PMS_PCO_ORGANIZATION_ID:-}
+      PMS_PCO_ADMIN_PERSON_IDS: ${PMS_PCO_ADMIN_PERSON_IDS:-}
+      PMS_FORCE_HTTPS_REDIRECT: ${PMS_FORCE_HTTPS_REDIRECT:-false}
+      # Plain http on localhost needs this off; keep it on behind TLS.
+      PMS_SECURE_COOKIE: ${PMS_SECURE_COOKIE:-true}
+      # Development login in the Docker stack: both must be true. Never on a reachable server.
+      PMS_DEV_LOGIN_ENABLED: ${PMS_DEV_LOGIN_ENABLED:-false}
+      PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION: ${PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION:-false}
     depends_on:
       db:
         condition: service_healthy

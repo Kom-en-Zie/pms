@@ -1,95 +1,125 @@
 # Authentication & authorization
 
-Authentication comes in two phases.
+PMS keeps its own server-side sessions. You get one by logging in with **Planning Center** (OIDC),
+or, on a developer machine, with the **development login**. See
+[ADR 0010](adr/0010-pms-sessions-and-planning-center-login.md) for the reasoning, and the
+[domain model](domain-model.md#access) for permissions.
 
-| Phase | Status  | Mechanism |
-|-------|---------|-----------|
-| 1 · Development | **Current** | No real authentication. Every request runs as a fixed development user. |
-| 2 · Production  | Planned | OpenID Connect (OIDC) with **Planning Center** as the identity provider. |
+| Login | Where | Status |
+|-------|-------|--------|
+| Development login ("Inloggen als developer-admin") | dev and test mode | Working |
+| Planning Center | everywhere | Implemented, **not tested yet**: the OAuth application doesn't exist yet |
 
-See [ADR 0006](adr/0006-defer-authentication-plan-for-planning-center-oidc.md) for the reasoning.
+> ⚠️ **Until Planning Center login has been tested end to end, PMS must not be reachable from the
+> internet.**
 
-## Phase 1: development (no authentication)
+## Sessions
 
-> ⚠️ **While phase 1 is active, PMS must not be reachable from the internet.** Anyone who can reach
-> it has full access. Run it only on a developer machine or a closed network.
+- `POST /api/auth/dev-login` or the Planning Center login creates a row in `user_session` and sets
+  the `pms_session` cookie: a random 256-bit token, `HttpOnly`, `SameSite=Strict`, `Secure` (except
+  on plain-http localhost), valid for 30 days. Only the token's SHA-256 hash is stored.
+- `SessionAuthenticationMechanism` authenticates REST calls and the WebSocket upgrade with that
+  cookie. It also accepts `Authorization: Bearer <token>` for future mobile clients.
+- `POST /api/auth/logout` revokes the session. Deactivating a user (`app_user.is_active = false`)
+  ends all their sessions at once.
+- API calls without a valid session get `401`, never a redirect. The client then shows the login
+  screen.
 
-Nothing is implemented yet. When the first protected endpoint is built, follow this plan so that
-phase 2 does not require touching every endpoint:
+### Writing endpoints
 
-1. **Write endpoints as if authentication already exists.** Use the standard Quarkus security
-   annotations (`@Authenticated`, `@RolesAllowed("…")`) and read the current user from Quarkus'
-   `SecurityIdentity` through a small `CurrentUser` service in `nl.komenzie.pms.common.security`.
-   Never read users from request headers or parameters directly.
-2. **Provide a development identity.** Add a dev-only `HttpAuthenticationMechanism` that
-   authenticates every request as a configurable user, e.g.:
-   ```properties
-   pms.auth.mode=dev                 # dev | oidc
-   pms.auth.dev-user.name=Dev User
-   pms.auth.dev-user.roles=admin
-   ```
-   Make it fail startup in the `prod` profile unless explicitly overridden, so it cannot be
-   deployed by accident.
-3. **Tests** use `@TestSecurity(user = "…", roles = ["…"])` from `quarkus-test-security` instead of
-   relying on the development mechanism.
-4. **Store users by external identity.** A `user` table keyed by an internal UUID, with
-   `(issuer, subject)` columns that stay empty in phase 1. In phase 2 they hold the OIDC `iss`/`sub`
-   from Planning Center, so existing data can be linked to real accounts.
+- Use `@Authenticated` (or `@RolesAllowed("admin")`) on resources. Authentication is not proactive:
+  endpoints without an annotation are public.
+- Get the caller from `CurrentUser` (`nl.komenzie.pms.common.security`). Never read users from
+  headers or parameters.
+- Check space permissions with `AccessService.require(spaceId, subject, level)`. Without `VIEW` it
+  answers 404, so the existence of a space doesn't leak.
+- Tests log in through the development login (`devLogin()` in the test sources).
 
-## Phase 2: OIDC with Planning Center
+## Development login
 
-### Target design
+`GET /api/auth/options` tells the login screen what to offer. In dev and test mode it includes
+the development login, and the login screen shows **"Inloggen als developer-admin"**. That user is
+a system administrator.
+
+| Property | dev / test | prod |
+|----------|------------|------|
+| `pms.auth.dev-login.enabled` | `true` | `PMS_DEV_LOGIN_ENABLED`, default `false` |
+| `pms.auth.dev-login.allow-in-production` | n/a | `PMS_DEV_LOGIN_ALLOW_IN_PRODUCTION`, default `false` |
+
+In production mode (the Docker image), the backend **refuses to start** with the development login
+enabled unless `allow-in-production` is also `true`. To try the Docker stack on your own machine
+with the button, set both in `.env`, together with `PMS_SECURE_COOKIE=false` (plain http). Never do
+this on a server others can reach.
+
+## Planning Center login
 
 ```mermaid
 sequenceDiagram
-    actor U as User (browser)
-    participant N as nginx (frontend)
-    participant B as Quarkus backend
-    participant P as Planning Center (OIDC)
+    actor U as Browser
+    participant B as PMS backend
+    participant P as Planning Center
 
-    U->>N: GET /api/... (no session)
-    N->>B: proxy
-    B-->>U: 302 to Planning Center authorize (code flow + PKCE)
+    U->>B: GET /api/auth/planning-center/login
+    B-->>U: 302 to Planning Center (code flow + PKCE, state, nonce)
     U->>P: log in, consent
-    P-->>U: 302 back to /api/auth/callback?code=...
-    U->>N: callback
-    N->>B: proxy
-    B->>P: exchange code for tokens
-    B-->>U: Set-Cookie: encrypted session (HttpOnly, Secure, SameSite)
-    U->>N: GET /api/... (cookie)
-    N->>B: proxy, identity from session
+    P-->>U: 302 back to /api/auth/planning-center/login?code=…
+    U->>B: callback
+    B->>P: exchange code for tokens, validate id token
+    B->>B: check organization_id, upsert user
+    B->>P: read person, teams, positions, groups, permissions
+    B-->>U: 303 to / + Set-Cookie pms_session
 ```
 
-- **Web: backend-for-frontend (BFF).** `quarkus-oidc` with `quarkus.oidc.application-type=web-app`.
-  The backend runs the authorization code flow and keeps the tokens server-side. The browser only
-  gets an `HttpOnly` session cookie. The Wasm app never handles tokens. This works without CORS
-  because nginx serves the app and the API from the same origin.
-- **Mobile (later): bearer tokens.** Native apps run the authorization code flow with PKCE
-  themselves (system browser), store tokens in the platform's secure storage, and send
-  `Authorization: Bearer …`. Switching the backend to `application-type=hybrid` accepts both
-  cookies and bearer tokens.
-- **Authorization.** PMS roles (e.g. `admin`, `member`) are assigned inside PMS. A mapping from
-  Planning Center teams or groups may be added later (see open questions).
+1. `quarkus-oidc` runs the authorization code flow on `/api/auth/planning-center/login` only. Its
+   own cookies are limited to `/api/auth/planning-center` and dropped after login.
+2. The id token's `organization_id` must equal `PMS_PCO_ORGANIZATION_ID`. Anyone with any
+   Planning Center account can authorise the app, so this check is what limits PMS to Kom en Zie.
+3. The user is found or created by `(issuer, subject)` in `user_identity`. Name and email come from
+   the id token, the avatar and person id from `/people/v2/me`.
+4. Their Planning Center memberships are mirrored into `directory_group(_member)`: Services teams,
+   team positions, team leaders, Groups groups and app permissions
+   ([domain model](domain-model.md#directory-planning-center)). Grants on spaces can target any of
+   these groups.
+5. With the global setting `access.login_policy = GRANTED_USERS_ONLY`, people without access to any
+   space are refused (`/?login_error=no_access`). The default lets everyone in the organisation
+   log in; they see nothing until they are granted access.
+6. People listed in `PMS_PCO_ADMIN_PERSON_IDS` become PMS system administrators. Use this to
+   bootstrap the first administrator.
 
-### Configuration sketch
+### Setting it up
 
-```properties
-pms.auth.mode=oidc
-quarkus.oidc.auth-server-url=${PMS_OIDC_ISSUER}
-quarkus.oidc.client-id=${PMS_OIDC_CLIENT_ID}
-quarkus.oidc.credentials.secret=${PMS_OIDC_CLIENT_SECRET}
-quarkus.oidc.application-type=web-app
-quarkus.oidc.authentication.pkce-required=true
-quarkus.oidc.token-state-manager.encryption-secret=${PMS_SESSION_SECRET}
-```
+1. In Planning Center, as an organisation administrator, create an **OAuth application** in the
+   developer section of `api.planningcenteronline.com`.
+2. Add the redirect URI `https://<pms-host>/api/auth/planning-center/login`. For local testing,
+   add `http://localhost:8080/api/auth/planning-center/login` (Docker stack) and
+   `http://localhost:8081/api/auth/planning-center/login` (dev servers) as well.
+3. Put the credentials in `.env` (never in git):
+   ```properties
+   PMS_PCO_ENABLED=true
+   PMS_PCO_CLIENT_ID=…
+   PMS_PCO_CLIENT_SECRET=…
+   PMS_PCO_ORGANIZATION_ID=…           # Kom en Zie's Planning Center organisation id
+   PMS_PCO_ADMIN_PERSON_IDS=…          # your own Planning Center person id
+   PMS_FORCE_HTTPS_REDIRECT=true       # when TLS ends in front of nginx
+   ```
+   For `quarkusDev`, export the same variables in your shell.
+4. Log in once and check that teams and positions appear in `directory_group`.
 
-The client secret and session secret come from the environment and are never committed.
+### Still to verify with a real account
 
-### Open questions (resolve before implementing)
+The discovery document confirms the endpoints, PKCE (S256) and the claims. The rest follows the
+public API documentation but hasn't been tested yet:
 
-- Check what Planning Center offers as an identity provider: OIDC discovery document, supported
-  scopes and claims (email, name, picture), token lifetimes, and refresh token support.
-- Who may log in: every Planning Center account in the Kom en Zie organisation, or only members of
-  specific teams?
-- Should roles come from Planning Center teams or groups, or be managed only in PMS?
-- Who registers and owns the OAuth application in Planning Center, and where are its secrets stored?
+- the `organization_id` claim value matches the id you configure;
+- the Services and Groups endpoints used for memberships
+  (`/services/v2/people/{id}/person_team_position_assignments`, `/team_leaders`, `/services/v2/me`,
+  `/groups/v2/people/{id}/memberships`). Each call is best-effort: a failure is logged and that
+  kind of membership keeps its previous value;
+- the redirect URI behind the production reverse proxy.
+
+## Open questions
+
+- Should memberships also be refreshed periodically, with an organisation-level credential
+  (client credentials grant), so access follows Planning Center changes without a new login?
+- Which People lists, if any, should be synced (`PEOPLE_LIST` is reserved)?
+- Should Planning Center organisation administrators automatically be PMS administrators?

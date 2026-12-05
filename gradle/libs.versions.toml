@@ -39,6 +39,9 @@ quarkus-flyway = { module = "io.quarkus:quarkus-flyway" }
 quarkus-flyway-postgresql = { module = "io.quarkus:quarkus-flyway-postgresql" }
 quarkus-smallrye-health = { module = "io.quarkus:quarkus-smallrye-health" }
 quarkus-smallrye-openapi = { module = "io.quarkus:quarkus-smallrye-openapi" }
+quarkus-oidc = { module = "io.quarkus:quarkus-oidc" }
+quarkus-websockets-next = { module = "io.quarkus:quarkus-websockets-next" }
+quarkus-scheduler = { module = "io.quarkus:quarkus-scheduler" }
 quarkus-junit = { module = "io.quarkus:quarkus-junit" }
 rest-assured = { module = "io.rest-assured:rest-assured" }
 
