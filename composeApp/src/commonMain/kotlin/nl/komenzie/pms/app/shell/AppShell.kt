@@ -16,6 +16,8 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.CoroutineScope
@@ -42,9 +46,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.account.AccountScreen
 import nl.komenzie.pms.app.data.LocalGraph
+import nl.komenzie.pms.app.designsystem.AccentIndicator
+import nl.komenzie.pms.app.designsystem.Brand
 import nl.komenzie.pms.app.designsystem.EmptyState
 import nl.komenzie.pms.app.designsystem.Motion
 import nl.komenzie.pms.app.designsystem.PmsIcons
+import nl.komenzie.pms.app.designsystem.accentOnBlack
 import nl.komenzie.pms.app.lists.TaskListScreen
 import nl.komenzie.pms.app.manage.ManageSpaceScreen
 import nl.komenzie.pms.app.mytasks.MyTasksScreen
@@ -95,12 +102,31 @@ fun AppShell(onLogout: () -> Unit) {
         }
     }
 
+    // Material's indicator is hidden; AccentIndicator draws the accent pill instead (black with a
+    // gradient icon in the light theme, the gradient with a black icon in the dark theme).
+    val selectedIcon = if (accentOnBlack()) Color.White else Brand.OnGradient
+    val itemColors =
+        NavigationSuiteDefaults.itemColors(
+            navigationBarItemColors =
+                NavigationBarItemDefaults.colors(
+                    indicatorColor = Color.Transparent,
+                    selectedIconColor = selectedIcon,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            navigationRailItemColors =
+                NavigationRailItemDefaults.colors(
+                    indicatorColor = Color.Transparent,
+                    selectedIconColor = selectedIcon,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                ),
+        )
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             Tab.entries.forEach { tab ->
                 item(
                     selected = nav.tab == tab,
                     onClick = { nav.select(tab) },
+                    colors = itemColors,
                     icon = {
                         val icon =
                             when (tab) {
@@ -109,10 +135,11 @@ fun AppShell(onLogout: () -> Unit) {
                                 Tab.NOTIFICATIONS -> PmsIcons.Bell
                                 Tab.ACCOUNT -> PmsIcons.Account
                             }
+                        val indicated = @Composable { AccentIndicator(nav.tab == tab) { Icon(icon, null) } }
                         if (tab == Tab.NOTIFICATIONS && unread > 0) {
-                            BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { Icon(icon, null) }
+                            BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else unread.toString()) } }) { indicated() }
                         } else {
-                            Icon(icon, null)
+                            indicated()
                         }
                     },
                     label = {

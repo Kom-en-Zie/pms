@@ -142,7 +142,7 @@ private class MentionTransformation(
                 for (m in matches) {
                     append(text.text.substring(last, m.range.first))
                     val start = length
-                    withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) {
+                    withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold, background = color.copy(alpha = 0.10f))) {
                         append("@" + m.groupValues[1].replace("\\]", "]"))
                     }
                     segments += m.range to (start until length)

@@ -23,10 +23,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +60,8 @@ import nl.komenzie.pms.app.data.LiveConnection
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
+import nl.komenzie.pms.app.designsystem.AccentButton
+import nl.komenzie.pms.app.designsystem.AccentFab
 import nl.komenzie.pms.app.designsystem.DateChip
 import nl.komenzie.pms.app.designsystem.EmptyState
 import nl.komenzie.pms.app.designsystem.LoadContent
@@ -158,11 +158,7 @@ fun SpacesScreen() {
         topBar = { PmsCenteredTopBar(stringResource(Res.string.spaces_title), actions = { LiveIndicator() }) },
         floatingActionButton = {
             if (canCreateTopLevel) {
-                ExtendedFloatingActionButton(
-                    onClick = { creating = true },
-                    icon = { Icon(PmsIcons.Add, null) },
-                    text = { Text(stringResource(Res.string.space_new)) },
-                )
+                AccentFab(stringResource(Res.string.space_new), PmsIcons.Add, onClick = { creating = true })
             }
         },
     ) { padding ->
@@ -326,9 +322,7 @@ fun SpaceScreen(id: Uuid) {
         },
         floatingActionButton = {
             if (level?.includes(PermissionLevel.EDIT) == true) {
-                ExtendedFloatingActionButton(onClick = {
-                    newList = true
-                }, icon = { Icon(PmsIcons.Add, null) }, text = { Text(stringResource(Res.string.list_new)) })
+                AccentFab(stringResource(Res.string.list_new), PmsIcons.Add, onClick = { newList = true })
             }
         },
     ) { padding ->
@@ -488,7 +482,12 @@ fun NameDialog(
                 modifier = Modifier.focusRequester(focus).onEnter(::submit),
             )
         },
-        confirmButton = { Button(onClick = ::submit, enabled = name.isNotBlank()) { Text(stringResource(Res.string.action_create)) } },
+        confirmButton = {
+            AccentButton(
+                onClick = ::submit,
+                enabled = name.isNotBlank(),
+            ) { Text(stringResource(Res.string.action_create)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
 }
@@ -603,7 +602,12 @@ private fun NewListDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = ::submit, enabled = name.isNotBlank()) { Text(stringResource(Res.string.action_create)) } },
+        confirmButton = {
+            AccentButton(
+                onClick = ::submit,
+                enabled = name.isNotBlank(),
+            ) { Text(stringResource(Res.string.action_create)) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )
 }

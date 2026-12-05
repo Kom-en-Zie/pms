@@ -1,5 +1,7 @@
 package nl.komenzie.pms.app.session
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,8 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,14 +20,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import nl.komenzie.pms.app.data.ApiClient
+import nl.komenzie.pms.app.designsystem.AccentButton
+import nl.komenzie.pms.app.designsystem.Brand
 import nl.komenzie.pms.app.platform.Platform
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_retry
@@ -114,7 +122,7 @@ fun LoginScreen(
     onDeveloper: () -> Unit,
 ) {
     CenteredColumn {
-        Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.displaySmall)
+        BrandMark()
         Text(
             stringResource(Res.string.app_tagline),
             style = MaterialTheme.typography.bodyLarge,
@@ -130,7 +138,7 @@ fun LoginScreen(
             Text(stringResource(message), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         }
         if (state.options.planningCenter) {
-            Button(onClick = onPlanningCenter, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            AccentButton(onClick = onPlanningCenter, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(Res.string.login_planning_center))
             }
         }
@@ -146,6 +154,29 @@ fun LoginScreen(
     }
 }
 
+/** The app name in the logo's gold-to-white gradient on a black disc, like the Kom en Zie logo. */
+@Composable
+private fun BrandMark() {
+    Box(
+        Modifier
+            .size(112.dp)
+            .clip(CircleShape)
+            .background(Brand.Black)
+            .border(1.dp, Brand.gradient, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(Res.string.app_name),
+            style =
+                MaterialTheme.typography.headlineLarge.copy(
+                    brush = Brand.gradient,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp,
+                ),
+        )
+    }
+}
+
 @Composable
 fun LoadingScreen() {
     CenteredColumn {
@@ -158,7 +189,7 @@ fun LoadingScreen() {
 fun ServerUnreachableScreen(onRetry: () -> Unit) {
     CenteredColumn {
         Text(stringResource(Res.string.error_server_unreachable), textAlign = TextAlign.Center)
-        Button(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.action_retry)) }
+        AccentButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.action_retry)) }
     }
 }
 

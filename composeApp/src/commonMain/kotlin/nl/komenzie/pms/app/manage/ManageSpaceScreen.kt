@@ -32,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +68,8 @@ import nl.komenzie.pms.app.data.AppGraph
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.data.valueOrNull
+import nl.komenzie.pms.app.designsystem.AccentButton
+import nl.komenzie.pms.app.designsystem.AccentFab
 import nl.komenzie.pms.app.designsystem.Avatar
 import nl.komenzie.pms.app.designsystem.ConfirmDialog
 import nl.komenzie.pms.app.designsystem.EmptyState
@@ -636,10 +637,10 @@ private fun WorkflowsTab(model: ManageModel) {
                 )
             }
         }
-        ExtendedFloatingActionButton(
+        AccentFab(
+            stringResource(Res.string.workflow_new),
+            PmsIcons.Add,
             onClick = { creating = true },
-            icon = { Icon(PmsIcons.Add, null) },
-            text = { Text(stringResource(Res.string.workflow_new)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
@@ -850,10 +851,10 @@ private fun PropertiesTab(model: ManageModel) {
                 )
             }
         }
-        ExtendedFloatingActionButton(
+        AccentFab(
+            stringResource(Res.string.property_new),
+            PmsIcons.Add,
             onClick = { creating = true },
-            icon = { Icon(PmsIcons.Add, null) },
-            text = { Text(stringResource(Res.string.property_new)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
@@ -978,7 +979,7 @@ private fun NewPropertyDialog(
             }
         },
         confirmButton = {
-            Button(
+            AccentButton(
                 enabled = name.isNotBlank(),
                 onClick = {
                     onDismiss()

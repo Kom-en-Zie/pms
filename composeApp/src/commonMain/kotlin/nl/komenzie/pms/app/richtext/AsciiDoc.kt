@@ -185,7 +185,9 @@ object AsciiDoc {
                     }
 
                     g[3].isNotEmpty() -> {
-                        withStyle(SpanStyle(color = mentionColor, fontWeight = FontWeight.SemiBold)) {
+                        val mentionStyle =
+                            SpanStyle(color = mentionColor, fontWeight = FontWeight.SemiBold, background = mentionColor.copy(alpha = 0.10f))
+                        withStyle(mentionStyle) {
                             append("@" + g[4].replace("\\]", "]"))
                         }
                     }

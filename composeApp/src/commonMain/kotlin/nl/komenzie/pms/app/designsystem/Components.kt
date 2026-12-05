@@ -161,7 +161,7 @@ fun ErrorState(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(Res.string.error_server_unreachable), textAlign = TextAlign.Center)
-        Button(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+        AccentButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
     }
 }
 
@@ -199,7 +199,8 @@ fun Avatar(
     size: Dp = 28.dp,
     modifier: Modifier = Modifier,
 ) {
-    val palette = listOf(0xFF5C6BC0, 0xFF26A69A, 0xFFEF6C00, 0xFF8E24AA, 0xFF43A047, 0xFF1E88E5, 0xFFD81B60, 0xFF6D4C41)
+    // Muted tones that sit quietly next to the black, white and gold; white initials stay readable on each.
+    val palette = listOf(0xFF3F5A6B, 0xFF5E6B45, 0xFF8A4B38, 0xFF6B4E71, 0xFF2F6B5E, 0xFF4B5584, 0xFF7A3E4E, 0xFF4A4A48)
     val color = Color(palette[(name.hashCode() and 0x7fffffff) % palette.size])
     val initials =
         name
@@ -337,20 +338,18 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
-            Button(
-                onClick = {
-                    onDismiss()
-                    onConfirm()
-                },
-                colors =
-                    if (destructive) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    },
-            ) { Text(confirmLabel) }
+            val confirm = {
+                onDismiss()
+                onConfirm()
+            }
+            if (destructive) {
+                Button(
+                    onClick = confirm,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) { Text(confirmLabel) }
+            } else {
+                AccentButton(onClick = confirm) { Text(confirmLabel) }
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
     )

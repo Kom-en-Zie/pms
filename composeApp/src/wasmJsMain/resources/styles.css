@@ -5,3 +5,14 @@ html, body {
     padding: 0;
     overflow: hidden;
 }
+
+/* The app's background while the app loads, so dark mode doesn't flash white (see Theme.kt). */
+body {
+    background: #FCFCFC;
+}
+
+@media (prefers-color-scheme: dark) {
+    body {
+        background: #0D0D0D;
+    }
+}
