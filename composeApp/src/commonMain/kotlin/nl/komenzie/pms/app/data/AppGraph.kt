@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class AppGraph(
     val api: ApiClient,
     val platform: Platform,
+    val appearance: Appearance,
     val me: MeDto,
     val scope: CoroutineScope,
 ) {

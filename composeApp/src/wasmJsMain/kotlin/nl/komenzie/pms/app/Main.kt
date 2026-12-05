@@ -5,6 +5,7 @@ import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.suspendCancellableCoroutine
+import nl.komenzie.pms.app.designsystem.theme.ThemeMode
 import nl.komenzie.pms.app.platform.AppHistory
 import nl.komenzie.pms.app.platform.PickedFile
 import nl.komenzie.pms.app.platform.Platform
@@ -93,7 +94,40 @@ private object BrowserPlatform : Platform {
                 window.addEventListener("popstate", { _ -> listener(currentLocation) })
             }
         }
+
+    override var theme: ThemeMode
+        get() =
+            when (runCatching { window.localStorage.getItem(THEME_KEY) }.getOrNull()) {
+                "light" -> ThemeMode.LIGHT
+                "dark" -> ThemeMode.DARK
+                else -> ThemeMode.SYSTEM
+            }
+        set(value) {
+            val stored =
+                when (value) {
+                    ThemeMode.SYSTEM -> null
+                    ThemeMode.LIGHT -> "light"
+                    ThemeMode.DARK -> "dark"
+                }
+            // Storage can be blocked (private windows, strict settings); the choice then lasts until a reload.
+            runCatching {
+                if (stored ==
+                    null
+                ) {
+                    window.localStorage.removeItem(THEME_KEY)
+                } else {
+                    window.localStorage.setItem(THEME_KEY, stored)
+                }
+            }
+            matchPageTheme(stored)
+        }
 }
+
+/** Where the theme is kept; index.html reads it too, to apply it before the app has loaded. */
+private const val THEME_KEY = "pms.theme"
+
+/** Applies a theme ("light", "dark", or null for the system's) to the page and the browser's bars. */
+private fun matchPageTheme(theme: String?): Unit = js("globalThis.pmsMatchTheme(theme)")
 
 /** Web entry point: mounts the shared [App] into the page. */
 @OptIn(ExperimentalComposeUiApi::class)

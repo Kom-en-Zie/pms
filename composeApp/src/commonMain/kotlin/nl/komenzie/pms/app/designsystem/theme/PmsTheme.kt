@@ -42,10 +42,22 @@ object PmsTheme {
     val shapes: PmsShapes get() = Shapes
 }
 
-/** PMS theme: follows the system light/dark setting (dark matters in a dimmed auditorium). */
+/**
+ * PMS theme: light or dark as [mode] says, by default following the system setting (dark matters
+ * in a dimmed auditorium).
+ */
 @Composable
-fun PmsTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
+fun PmsTheme(
+    mode: ThemeMode = ThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val dark =
+        when (mode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+    val colors = if (dark) DarkColors else LightColors
     val wide = currentWindowAdaptiveInfo().windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val type = typeScale(wide)
     CompositionLocalProvider(

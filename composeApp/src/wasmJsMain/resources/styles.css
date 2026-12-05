@@ -6,7 +6,7 @@ html, body {
     overflow: hidden;
 }
 
-/* The app's background while the app loads, so dark mode doesn't flash white (see Theme.kt). */
+/* The app's background while the app loads, so dark mode doesn't flash white (see PmsColors.kt). */
 body {
     background: #FFFFFF;
 }
@@ -15,4 +15,21 @@ body {
     body {
         background: #0D0E10;
     }
+}
+
+/* A theme chosen in the app wins over the system's (set by index.html). */
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="light"] body {
+    background: #FFFFFF;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+:root[data-theme="dark"] body {
+    background: #0D0E10;
 }

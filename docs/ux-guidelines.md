@@ -68,8 +68,9 @@ look like a phone.
 - The brand is **Kom en Zie**: black with the logo's gold-to-white gradient as the only accent
   (primary buttons, the selected navigation item). Gold is never used as a flat colour. In the
   light theme the gradient sits on black; in the dark theme the gradient is the fill.
-- Support **light and dark themes**, following the system setting. Dark mode is not a luxury
-  for a team that often works in a dark auditorium.
+- Support **light and dark themes**, following the system setting by default. Dark mode is not
+  a luxury for a team that often works in a dark auditorium. Under Account → Weergave, people
+  can choose light or dark for one device instead.
 - Colour contrast meets **WCAG 2.2 AA**: 4.5:1 for text, 3:1 for large text and UI components.
 - Never use colour as the only signal. Pair it with an icon or text (e.g. status chips).
 - Use the type scale (`PmsTheme.type`: title, heading, subheading, body, bodySmall, label,

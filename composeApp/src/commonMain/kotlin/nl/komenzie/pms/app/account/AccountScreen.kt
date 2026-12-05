@@ -23,6 +23,7 @@ import nl.komenzie.pms.app.designsystem.layout.PmsCenteredTopBar
 import nl.komenzie.pms.app.designsystem.layout.Scaffold
 import nl.komenzie.pms.app.designsystem.layout.SectionHeader
 import nl.komenzie.pms.app.resources.Res
+import nl.komenzie.pms.app.resources.account_appearance
 import nl.komenzie.pms.app.resources.account_devices
 import nl.komenzie.pms.app.resources.account_notifications
 import nl.komenzie.pms.app.resources.account_users
@@ -47,6 +48,10 @@ fun AccountScreen(onLogout: () -> Unit) {
     Scaffold(topBar = { PmsCenteredTopBar(stringResource(Res.string.nav_account), actions = { LiveIndicator() }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item(key = "profile") { ProfileHeader(me) }
+            item(key = "appearance") {
+                SectionHeader(stringResource(Res.string.account_appearance))
+                ThemePreference(graph.appearance.theme, graph.appearance::choose)
+            }
             item(key = "notifications") {
                 SectionHeader(stringResource(Res.string.account_notifications))
                 val loaded = settings.valueOrNull != null

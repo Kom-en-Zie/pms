@@ -205,6 +205,11 @@
 
     <!-- Account -->
     <string name="account_admin">Beheerder</string>
+    <string name="account_appearance">Weergave</string>
+    <string name="account_theme_hint">Automatisch volgt de licht- of donkerstand van je apparaat. Je keuze geldt alleen op dit apparaat.</string>
+    <string name="theme_system">Automatisch</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
     <string name="account_notifications">Meldingen ontvangen</string>
     <string name="notif_pref_task_assigned">Als ik word toegewezen</string>
     <string name="notif_pref_task_stage_changed">Als een taak die ik volg van fase verandert</string>

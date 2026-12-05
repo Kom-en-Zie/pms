@@ -1,5 +1,7 @@
 package nl.komenzie.pms.app.platform
 
+import nl.komenzie.pms.app.designsystem.theme.ThemeMode
+
 /**
  * The few things the shared UI needs from the platform. Each entry point (web now, Android/iOS
  * later) passes an implementation to `App()`.
@@ -25,6 +27,12 @@ interface Platform {
 
     /** The platform's own back/forward history (the browser's), if it has one. */
     val history: AppHistory?
+
+    /**
+     * The colour theme chosen on this device (in the browser's local storage). Setting it also
+     * matches what the platform draws around the app, such as the browser's bars.
+     */
+    var theme: ThemeMode
 }
 
 class PickedFile(

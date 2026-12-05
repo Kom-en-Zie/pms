@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.komenzie.pms.app.data.ApiClient
 import nl.komenzie.pms.app.data.AppGraph
+import nl.komenzie.pms.app.data.Appearance
 import nl.komenzie.pms.app.data.LocalGraph
 import nl.komenzie.pms.app.designsystem.foundation.Surface
 import nl.komenzie.pms.app.designsystem.theme.Motion
@@ -33,8 +34,9 @@ fun App(platform: Platform) {
     val api = remember(platform) { ApiClient(platform.serverUrl) }
     val session = viewModel { SessionViewModel(api, platform) }
     val state by session.state.collectAsState()
+    val appearance = remember(platform) { Appearance(platform) }
 
-    PmsTheme {
+    PmsTheme(appearance.theme) {
         Surface(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = state,
@@ -61,7 +63,7 @@ fun App(platform: Platform) {
                     is SessionState.LoggedIn -> {
                         // Everything the logged-in user works with lives as long as this branch.
                         val scope = rememberCoroutineScope()
-                        val graph = remember { AppGraph(api, platform, current.me, scope) }
+                        val graph = remember { AppGraph(api, platform, appearance, current.me, scope) }
                         CompositionLocalProvider(LocalGraph provides graph) {
                             AppShell(onLogout = session::logout)
                         }
