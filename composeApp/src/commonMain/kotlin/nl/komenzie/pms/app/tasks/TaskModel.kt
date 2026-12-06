@@ -49,6 +49,9 @@ class TaskModel(
     val files = TaskFiles(this, scope)
     val relations = TaskRelations(this, scope)
 
+    /** Which sections of the task are open; lives here so it outlasts the screen showing it. */
+    val sections = TaskSections()
+
     /** The space the task is in, once its list is loaded (for filtering live changes). */
     internal val spaceId: Uuid? get() = list.value?.spaceId
 

@@ -41,6 +41,7 @@ import nl.komenzie.pms.app.tasks.header.TaskChips
 import nl.komenzie.pms.app.tasks.header.TitleField
 import nl.komenzie.pms.app.tasks.sections.AttachmentsSection
 import nl.komenzie.pms.app.tasks.sections.DescriptionSection
+import nl.komenzie.pms.app.tasks.sections.LinksSection
 import nl.komenzie.pms.app.tasks.sections.PropertiesSection
 import nl.komenzie.pms.app.tasks.sections.RelationsSection
 import nl.komenzie.pms.app.tasks.sections.SubtasksSection
@@ -48,7 +49,7 @@ import nl.komenzie.pms.shared.access.PermissionLevel
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The task itself: title, details, subtasks, files and relations. With [onOpenConversation], a
+ * The task itself: title, details, subtasks, files, relations and links. With [onOpenConversation], a
  * footer at the bottom previews the conversation and opens it.
  */
 @Composable
@@ -125,6 +126,7 @@ internal fun TaskDetails(
                 item(key = "subtasks") { SubtasksSection(canEdit, model) }
                 item(key = "attachments") { AttachmentsSection(canEdit, level == PermissionLevel.MANAGE, model) }
                 item(key = "relations") { RelationsSection(canEdit, model) }
+                item(key = "links") { LinksSection(canEdit, model) }
             }
         }
     }

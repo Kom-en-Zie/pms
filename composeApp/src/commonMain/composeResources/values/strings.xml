@@ -62,6 +62,8 @@
     <string name="nav_settings">Instellingen</string>
     <string name="space_switch">Space kiezen</string>
     <string name="section_new">Nieuwe sectie</string>
+    <string name="section_expand">Uitklappen</string>
+    <string name="section_collapse">Inklappen</string>
     <string name="project_new">Nieuw project</string>
     <string name="sections_empty">Nog geen secties.</string>
     <string name="projects_empty">Nog geen projecten.</string>
