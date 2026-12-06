@@ -34,11 +34,10 @@ import nl.komenzie.pms.app.resources.task_archive
 import nl.komenzie.pms.app.resources.task_delete
 import nl.komenzie.pms.app.resources.task_delete_confirm
 import nl.komenzie.pms.app.resources.task_number
-import nl.komenzie.pms.app.resources.task_unwatch
-import nl.komenzie.pms.app.resources.task_watch
 import nl.komenzie.pms.app.tasks.conversation.ConversationFooter
 import nl.komenzie.pms.app.tasks.header.TaskChips
 import nl.komenzie.pms.app.tasks.header.TitleField
+import nl.komenzie.pms.app.tasks.header.WatchButton
 import nl.komenzie.pms.app.tasks.sections.AttachmentsSection
 import nl.komenzie.pms.app.tasks.sections.DescriptionSection
 import nl.komenzie.pms.app.tasks.sections.LinksSection
@@ -80,13 +79,7 @@ internal fun TaskDetails(
                 // Also closes the conversation when it was opened on top.
                 onBack = { graph.navigator.leave(Route.Task(model.id)) },
             ) {
-                IconButton(onClick = model::toggleWatching) {
-                    Icon(
-                        PmsIcons.Watch,
-                        stringResource(if (watching) Res.string.task_unwatch else Res.string.task_watch),
-                        tint = if (watching) PmsTheme.colors.contentEmphasis else PmsTheme.colors.contentSubtle,
-                    )
-                }
+                WatchButton(watching, onToggle = model::toggleWatching)
                 if (canEdit) {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(PmsIcons.More, null) }
