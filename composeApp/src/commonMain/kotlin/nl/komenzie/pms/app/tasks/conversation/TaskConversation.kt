@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -108,7 +109,8 @@ internal fun TaskConversation(
 
 /**
  * Keeps the newest at the bottom in view, like a chat: when the conversation opens, when something
- * new comes in while the reader is at the bottom, and always after the reader's own comment.
+ * new comes in while the reader is at the bottom, and always after the reader's own comment. A reader
+ * at the bottom also stays there when the list gets shorter, as when the keyboard opens.
  */
 @Composable
 private fun FollowNewest(
@@ -122,6 +124,12 @@ private fun FollowNewest(
         // Only after a scroll ends: before the first scroll to the bottom, the top doesn't count.
         snapshotFlow { listState.isScrollInProgress }.drop(1).collect { scrolling ->
             if (!scrolling) following = !listState.canScrollForward
+        }
+    }
+    val end by rememberUpdatedState(endIndex)
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.drop(1).collect {
+            if (following) listState.scrollToItem(end)
         }
     }
     val newest = comments.maxByOrNull { it.createdAt }

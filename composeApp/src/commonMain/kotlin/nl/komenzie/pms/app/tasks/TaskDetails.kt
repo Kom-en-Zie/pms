@@ -63,6 +63,7 @@ internal fun TaskDetails(
     val graph = model.graph
     val load by model.task.state.collectAsState()
     val list by model.list.state.collectAsState()
+    val keyboardOpen by graph.platform.keyboardOpen.collectAsState()
     val canEdit = level?.includes(PermissionLevel.EDIT) == true
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -111,7 +112,8 @@ internal fun TaskDetails(
                 }
             }
         },
-        bottomBar = { onOpenConversation?.let { ConversationFooter(model, it) } },
+        // Hidden while typing, to leave the room above the keyboard to the field.
+        bottomBar = { if (!keyboardOpen) onOpenConversation?.let { ConversationFooter(model, it) } },
     ) { padding ->
         LoadContent(load, model.task::refresh, Modifier.padding(padding)) { current ->
             LazyColumn(

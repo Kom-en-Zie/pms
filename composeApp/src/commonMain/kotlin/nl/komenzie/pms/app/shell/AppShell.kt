@@ -42,6 +42,7 @@ fun AppShell(onLogout: () -> Unit) {
     val graph = LocalGraph.current
     val nav = graph.navigator
     val unread by graph.unread.collectAsState()
+    val keyboardOpen by graph.platform.keyboardOpen.collectAsState()
     val toasts = remember { ToastHostState() }
 
     LaunchedEffect(Unit) {
@@ -104,6 +105,7 @@ fun AppShell(onLogout: () -> Unit) {
             if (!docked) OverlayNotifications(notificationsOpen, closeNotifications)
             ToastHost(toasts, Modifier.align(Alignment.BottomCenter))
         }
-        if (!docked) BottomNavigation(bar)
+        // While typing, the room above the keyboard goes to what is being typed in.
+        if (!docked && !keyboardOpen) BottomNavigation(bar)
     }
 }

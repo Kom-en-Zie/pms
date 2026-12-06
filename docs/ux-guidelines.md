@@ -64,6 +64,9 @@ look like a phone.
 - Put primary actions **within thumb reach** (bottom of the screen) on compact layouts.
 - Support **keyboard and mouse** on desktop: tab order, Enter to submit, Esc to close dialogs,
   hover states, and right-click where it is natural.
+- The **on-screen keyboard** shrinks the window instead of covering it, so the field being typed in
+  stays in view above it (in a scrolling list, Compose scrolls it there). While it is open, hide
+  what only takes room, such as the bottom bar and the conversation footer (`Platform.keyboardOpen`).
 - Never rely on gestures alone (swipe to delete) without a visible alternative.
 - Hover only adds a preview, never something you can't reach otherwise. Resting the mouse on an
   @-mention shows that person's card attached to the name; a click (or a tap on touch screens)

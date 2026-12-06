@@ -1,5 +1,6 @@
 package nl.komenzie.pms.app.platform
 
+import kotlinx.coroutines.flow.StateFlow
 import nl.komenzie.pms.app.designsystem.theme.ThemeMode
 
 /**
@@ -33,6 +34,12 @@ interface Platform {
      * matches what the platform draws around the app, such as the browser's bars.
      */
     var theme: ThemeMode
+
+    /**
+     * Whether the on-screen keyboard is open. The window has then shrunk to the space above it, so
+     * the UI hides what only takes room while typing, such as the bottom navigation.
+     */
+    val keyboardOpen: StateFlow<Boolean>
 }
 
 class PickedFile(

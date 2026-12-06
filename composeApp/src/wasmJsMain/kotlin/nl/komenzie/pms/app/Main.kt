@@ -4,6 +4,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import nl.komenzie.pms.app.designsystem.theme.ThemeMode
 import nl.komenzie.pms.app.platform.AppHistory
@@ -121,6 +122,8 @@ private object BrowserPlatform : Platform {
             }
             matchPageTheme(stored)
         }
+
+    override val keyboardOpen: StateFlow<Boolean> = SoftKeyboard.open
 }
 
 /** Where the theme is kept; index.html reads it too, to apply it before the app has loaded. */
