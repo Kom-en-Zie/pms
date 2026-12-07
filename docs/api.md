@@ -11,8 +11,9 @@ generated OpenAPI document is at `/q/openapi` (Swagger UI at `/q/swagger-ui` in 
   `{"dueDate": {"value": "2026-12-24"}}` sets it, `{"dueDate": {"value": null}}` clears it, leaving it
   out keeps it (`Patch<T>`). Send `expectedVersion` to get `409 conflict.stale` instead of
   overwriting someone else's change.
-- **Order** is given with a `placement`: `{"type":"START"}`, `{"type":"END"}` (default) or
-  `{"type":"AFTER","id":"…"}`. The server computes positions (`Ordering` in `:shared`).
+- **Order** is given with a `placement`: `{"type":"START"}`, `{"type":"END"}` (default),
+  `{"type":"AFTER","id":"…"}` or `{"type":"BEFORE","id":"…"}`. The server computes positions
+  (`Ordering` in `:shared`).
 - **Archive vs delete**: most things are archived with `PATCH {"archived": true}`. `DELETE` removes for
   good and is refused (`409`) when something still depends on it.
 - **Errors** are RFC 9457 problem details (`application/problem+json`) with a stable `code` and, for
@@ -113,7 +114,7 @@ A workflow always keeps a `NOT_STARTED` and a `DONE` stage.
 | GET | `/tasks/{id}` · `/tasks/number/{number}` | VIEW | By id / by number (`#123`) |
 | PATCH | `/tasks/{id}` | EDIT | Title, description, priority, dates, recurrence, archived |
 | DELETE | `/tasks/{id}` | EDIT | With all subtasks |
-| POST | `/tasks/{id}/move` | EDIT on both lists | Other list and/or parent + placement; subtasks follow, stages are remapped |
+| POST | `/tasks/{id}/move` | EDIT on both lists | Other list, parent and/or `stageId`, + placement (absent: keeps its place among the same siblings, else last); subtasks follow, stages are remapped. A board drop is one move: stage and place |
 | PUT | `/tasks/{id}/stage` | EDIT | Change stage (sets/clears `completedAt`) |
 | PUT · DELETE | `/tasks/{id}/assignees/{userId}` | EDIT | Assign (notifies, makes them a watcher) / unassign |
 | PUT · DELETE | `/tasks/{id}/watchers/{userId}` | VIEW for yourself, else EDIT | Watch / unwatch |

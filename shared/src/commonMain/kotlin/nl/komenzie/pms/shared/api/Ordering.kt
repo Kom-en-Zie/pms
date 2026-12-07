@@ -35,9 +35,11 @@ object Ordering {
                 }
 
                 is Placement.After -> {
-                    val i = sorted.indexOfFirst { it.first == placement.id }
-                    require(i >= 0) { "Unknown sibling ${placement.id}" }
-                    i + 1
+                    indexOf(sorted, placement.id) + 1
+                }
+
+                is Placement.Before -> {
+                    indexOf(sorted, placement.id)
                 }
             }
         val before = sorted.getOrNull(index - 1)?.second
@@ -55,5 +57,14 @@ object Ordering {
         val renumbered = LinkedHashMap<Uuid, Double>()
         sorted.forEachIndexed { i, (id, _) -> renumbered[id] = (if (i < index) i + 1 else i + 2).toDouble() }
         return OrderingResult((index + 1).toDouble(), renumbered)
+    }
+
+    private fun indexOf(
+        sorted: List<Pair<Uuid, Double>>,
+        id: Uuid,
+    ): Int {
+        val i = sorted.indexOfFirst { it.first == id }
+        require(i >= 0) { "Unknown sibling $id" }
+        return i
     }
 }

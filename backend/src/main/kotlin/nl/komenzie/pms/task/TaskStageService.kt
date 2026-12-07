@@ -8,6 +8,7 @@ import nl.komenzie.pms.activity.ActivityService
 import nl.komenzie.pms.common.error.ValidationProblem
 import nl.komenzie.pms.common.persistence.Db
 import nl.komenzie.pms.common.security.Caller
+import nl.komenzie.pms.list.TaskListEntity
 import nl.komenzie.pms.notification.NotificationService
 import nl.komenzie.pms.shared.access.PermissionLevel
 import nl.komenzie.pms.shared.activity.ActivityTypes
@@ -37,10 +38,26 @@ class TaskStageService(
         caller: Caller,
     ): TaskDto {
         val (task, list) = guards.task(id, caller, PermissionLevel.EDIT)
+        if (!apply(task, list, stageId, caller)) return mapper.toDto(task)
+        return publisher.publish(task, list.spaceId, ChangeOperation.UPDATED, caller)
+    }
+
+    /**
+     * Puts [task] in a stage of [list]'s workflow, with its history and the watchers' notifications,
+     * but doesn't publish it: the caller does, once it is done with the task. False when the task
+     * already was in that stage. The caller has checked access.
+     */
+    fun apply(
+        task: TaskEntity,
+        list: TaskListEntity,
+        stageId: UUID,
+        caller: Caller,
+    ): Boolean {
+        val id = task.id
         val stage =
             StageEntity.findById(stageId)?.takeIf { it.workflowId == list.workflowId && it.archivedAt == null }
                 ?: throw ValidationProblem(listOf(ValidationError("stageId", "not_in_workflow")))
-        if (stage.id == task.stageId) return mapper.toDto(task)
+        if (stage.id == task.stageId) return false
         val from = task.stageId
         task.stageId = stage.id
         WorkflowService.applyCompletion(task, stage.category, caller.userId)
@@ -70,6 +87,6 @@ class TaskStageService(
         TaskWatcherEntity.list("id.taskId", id).forEach { watcher ->
             notifications.notify(watcher.id.userId!!, NotificationTypes.TASK_STAGE_CHANGED, caller.userId, list.spaceId, id, data)
         }
-        return publisher.publish(task, list.spaceId, ChangeOperation.UPDATED, caller)
+        return true
     }
 }

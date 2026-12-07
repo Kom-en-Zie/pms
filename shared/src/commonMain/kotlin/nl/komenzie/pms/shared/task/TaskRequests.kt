@@ -55,8 +55,9 @@ data class UpdateTaskRequest(
 }
 
 /**
- * POST /tasks/{id}/move. Moves the task (and its subtasks) to another list and/or parent, and
- * places it among its new siblings. Stages are remapped when the new list has another workflow.
+ * POST /tasks/{id}/move. Moves the task (and its subtasks) to another list, parent and/or stage, and
+ * places it among its siblings. Stages are remapped when the new list has another workflow. A task
+ * has one position among its siblings, shared by every view of them (list, board, Mijn werk).
  */
 @Serializable
 data class MoveTaskRequest(
@@ -64,7 +65,10 @@ data class MoveTaskRequest(
     val listId: Uuid? = null,
     /** Absent: keep the parent (if it stays valid). `{"value": null}`: make it a top-level task. */
     val parentTaskId: Patch<Uuid?>? = null,
-    val placement: Placement = Placement.End,
+    /** Null: keep the stage (remapped when the workflow changes). Else a stage of the (new) list's workflow. */
+    val stageId: Uuid? = null,
+    /** Null: keep the position among the same siblings, or go last among new ones. */
+    val placement: Placement? = null,
 )
 
 /** PUT /tasks/{id}/stage. */

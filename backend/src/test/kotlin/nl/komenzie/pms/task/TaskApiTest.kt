@@ -12,6 +12,7 @@ import nl.komenzie.pms.regularUser
 import nl.komenzie.pms.shared.api.ApiPaths
 import nl.komenzie.pms.unique
 import nl.komenzie.pms.url
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasItem
@@ -176,6 +177,48 @@ class TaskApiTest {
             .then()
             .statusCode(200)
             .body("parentTaskId", nullValue())
+    }
+
+    @Test
+    fun `on a board a task moves to another stage and a place among its siblings in one go`() {
+        val space = newSpace(admin)
+        val list = newList(admin, space)
+        val stages = stages(list)
+        val (a, b, c) = List(3) { newTask(admin, list) }
+
+        fun assertOrder(vararg tasks: Uuid) =
+            api(admin).get(url(ApiPaths.listTasks(list))).then().body("id", contains(*tasks.map { it.toString() }.toTypedArray()))
+
+        // Within its stage: c to the top.
+        api(admin)
+            .body("""{"placement":{"type":"BEFORE","id":"$a"}}""")
+            .post(url(ApiPaths.taskMove(c)))
+            .then()
+            .statusCode(200)
+        assertOrder(c, a, b)
+        // To another stage, right after c.
+        api(admin)
+            .body("""{"stageId":"${stages["Bezig"]}","placement":{"type":"AFTER","id":"$c"}}""")
+            .post(url(ApiPaths.taskMove(b)))
+            .then()
+            .statusCode(200)
+            .body("stageId", equalTo(stages["Bezig"]))
+        assertOrder(c, b, a)
+        // Without a placement it keeps its place.
+        api(admin)
+            .body("""{"stageId":"${stages["Klaar"]}"}""")
+            .post(url(ApiPaths.taskMove(a)))
+            .then()
+            .statusCode(200)
+            .body("completedAt", notNullValue())
+        assertOrder(c, b, a)
+        // Only stages of the list's workflow.
+        api(admin)
+            .body("""{"stageId":"${Uuid.random()}"}""")
+            .post(url(ApiPaths.taskMove(a)))
+            .then()
+            .statusCode(400)
+        api(admin).get(url(ApiPaths.task(a))).then().body("stageId", equalTo(stages["Klaar"]))
     }
 
     @Test

@@ -34,6 +34,13 @@ sealed interface Placement {
     data class After(
         val id: Uuid,
     ) : Placement
+
+    /** Directly before the sibling with this id. */
+    @Serializable
+    @SerialName("BEFORE")
+    data class Before(
+        val id: Uuid,
+    ) : Placement
 }
 
 @Serializable

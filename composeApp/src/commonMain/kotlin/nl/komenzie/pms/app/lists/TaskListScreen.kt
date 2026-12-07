@@ -19,6 +19,7 @@ import nl.komenzie.pms.app.designsystem.icons.PmsIcons
 import nl.komenzie.pms.app.designsystem.layout.PmsTopBar
 import nl.komenzie.pms.app.designsystem.layout.Scaffold
 import nl.komenzie.pms.app.designsystem.overlay.ConfirmDialog
+import nl.komenzie.pms.app.lists.board.Board
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.resources.Res
 import nl.komenzie.pms.app.resources.action_delete

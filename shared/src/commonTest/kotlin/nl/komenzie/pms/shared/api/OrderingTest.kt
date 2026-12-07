@@ -21,6 +21,13 @@ class OrderingTest {
     }
 
     @Test
+    fun `places before a sibling`() {
+        assertEquals(0.0, Ordering.place(siblings, Placement.Before(a)).position)
+        assertEquals(1.5, Ordering.place(siblings, Placement.Before(b)).position)
+        assertFailsWith<IllegalArgumentException> { Ordering.place(siblings, Placement.Before(Uuid.random())) }
+    }
+
+    @Test
     fun `renumbers when the gap becomes too small`() {
         // Keep inserting directly after `a`: the gap halves every time until it is too small.
         var current = siblings

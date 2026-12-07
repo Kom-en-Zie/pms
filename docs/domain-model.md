@@ -214,6 +214,10 @@ person, so changing it publishes no live update.
 - **Archive, don't delete**: spaces, lists, tasks, workflows, stages, properties and options have
   `archived_at`. Deleting content is restricted by foreign keys; configuration (grants, settings,
   views) cascades.
-- **Ordering**: siblings are ordered by a `position` (double). The server assigns positions;
-  clients send "move between A and B" rather than numbers.
+- **Ordering**: siblings are ordered by a `position` (double), a fractional rank: an item moved
+  between two others gets the midpoint, so nothing else changes until the gap gets too small and
+  the siblings are renumbered. The server assigns positions; clients send "after A" or "before B"
+  rather than numbers. A task has one position among its siblings (same list and parent), shared
+  by every view of them: the list, the board (whose columns show the tasks of a stage in that
+  order) and Mijn werk.
 - Enumerations are stored as text with a check constraint, and map to the enums in `:shared`.

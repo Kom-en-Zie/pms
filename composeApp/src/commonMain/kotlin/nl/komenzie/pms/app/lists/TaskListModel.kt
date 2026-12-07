@@ -8,11 +8,14 @@ import nl.komenzie.pms.app.data.Resource
 import nl.komenzie.pms.app.navigation.Route
 import nl.komenzie.pms.app.spaces.spacesResource
 import nl.komenzie.pms.shared.api.ApiPaths
+import nl.komenzie.pms.shared.api.Ordering
+import nl.komenzie.pms.shared.api.Placement
 import nl.komenzie.pms.shared.list.TaskListDto
 import nl.komenzie.pms.shared.list.UpdateTaskListRequest
 import nl.komenzie.pms.shared.live.EntityType
 import nl.komenzie.pms.shared.task.ChangeStageRequest
 import nl.komenzie.pms.shared.task.CreateTaskRequest
+import nl.komenzie.pms.shared.task.MoveTaskRequest
 import nl.komenzie.pms.shared.task.TaskDto
 import nl.komenzie.pms.shared.workflow.StageCategory
 import nl.komenzie.pms.shared.workflow.StageDto
@@ -112,6 +115,55 @@ class TaskListModel(
         graph.launchAttempt {
             try {
                 val updated = graph.api.put<ChangeStageRequest, TaskDto>(ApiPaths.taskStage(task.id), ChangeStageRequest(stage.id))
+                tasks.update { all -> all.map { if (it.id == task.id) updated else it } }
+            } catch (e: Exception) {
+                tasks.refresh()
+                throw e
+            }
+        }
+    }
+
+    /**
+     * Moves a task to [stage] and places it among its siblings ([placement]; null keeps its place), as
+     * when it is dropped on the board. Shown at once; the server's copy replaces it when it arrives.
+     */
+    fun move(
+        task: TaskDto,
+        stage: StageDto,
+        placement: Placement?,
+    ) {
+        val now = Clock.System.now()
+        val stageChanged = stage.id != task.stageId
+        tasks.update { all ->
+            val siblings = all.filter { it.parentTaskId == task.parentTaskId && it.id != task.id }
+            val ordering = placement?.let { Ordering.place(siblings.map { it.id to it.position }, it) }
+            all.map {
+                when {
+                    it.id == task.id -> {
+                        it.copy(
+                            stageId = stage.id,
+                            completedAt =
+                                if (!stageChanged) {
+                                    it.completedAt
+                                } else if (stage.category.isClosed) {
+                                    now
+                                } else {
+                                    null
+                                },
+                            position = ordering?.position ?: it.position,
+                        )
+                    }
+
+                    else -> {
+                        ordering?.renumbered?.get(it.id)?.let { position -> it.copy(position = position) } ?: it
+                    }
+                }
+            }
+        }
+        graph.launchAttempt {
+            try {
+                val request = MoveTaskRequest(stageId = stage.id.takeIf { stageChanged }, placement = placement)
+                val updated = graph.api.post<MoveTaskRequest, TaskDto>(ApiPaths.taskMove(task.id), request)
                 tasks.update { all -> all.map { if (it.id == task.id) updated else it } }
             } catch (e: Exception) {
                 tasks.refresh()
